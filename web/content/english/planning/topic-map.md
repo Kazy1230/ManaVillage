@@ -25,6 +25,11 @@
 | E-0273 | make-vs-do | make と do の違い | make do 使い分け | make と do のどちらを使うか迷う | 初級〜中級 | experience | published | 英文法・語法 |
 | E-0132 | relative-pronouns | 関係代名詞とは | 関係代名詞 とは | 関係代名詞が何をするものか、who / which / that をどう使い分けるか知りたい | 中学生〜高校生、やり直しの社会人 | general | published | 英文法・語法 |
 | E-0144 | articles-a-the | 冠詞 a と the の使い分け | 冠詞 a the 使い分け | a と the、冠詞なしを、どう使い分けるか知りたい | 中学生〜社会人 | experience | published | 英文法・語法 |
+| E-0232 | will-vs-going-to-quantum | will と be going to の違い(量子力学の例え) | will be going to 違い | 未来のことを言うとき will と be going to のどちらか、感覚で分かりたい | 初級〜中級 | general | published | 英文法・語法 |
+| E-0119 | going-to-already-walking | 未来形 will と be going to をわかりやすく(歩き出している) | 未来形 will be going to わかりやすく | 未来形の will と be going to をイメージで理解したい | 初級 | general | published | 英文法・語法 |
+| E-0290 | will-going-to-director | be going to と will のニュアンス(監督と撮影現場) | be going to will ニュアンス | 会話で言い分けたとき、どんなニュアンスで伝わるか知りたい | 中級 | general | published | 英文法・語法 |
+| E-0291 | can-vs-could | can と could の違い(この世界にないものを呼び出す) | can could 違い | can と could の使い分けを、1つの感覚で理解したい | 初級〜中級 | general | published | 英文法・語法 |
+| E-0166 | say-tell-speak-talk | speak・talk・say・tell の違い(言葉の飛ばし方) | speak talk say tell 違い | 「言う」「話す」を英語にするとき、どれを使うか知りたい | 初級〜中級 | general | published | 英文法・語法 |
 
 ## ハブ(テーマのまとまり)
 
