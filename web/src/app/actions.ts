@@ -11,6 +11,7 @@ import { lp } from "@/lib/paths";
 import { SECTIONS, type Lang } from "@/lib/sections";
 import { notifyAdminOfComment, notifyReply } from "@/lib/mail";
 import { SITE_URL } from "@/lib/env";
+import { loginAllowed, recordLoginFailure, resetAllowed, signupAllowed } from "@/lib/authLimits";
 import type { ActionState } from "@/lib/types";
 
 const text = (fd: FormData, key: string) => String(fd.get(key) ?? "").trim();
@@ -34,14 +35,23 @@ function authError(message: string, lang: Lang) {
 
 // ---------- auth ----------
 
+// 回数の上限(src/lib/authLimits.ts)に届いたとき
+const tooMany = (lang: Lang) =>
+  say(lang, "試した回数が多すぎるため、今日はこの操作ができません。パスワードを忘れたときは「パスワードを忘れた方」から再設定してください。", "Too many attempts today. If you forgot your password, reset it from “Forgot your password?”.");
+
 export async function login(_: ActionState, fd: FormData): Promise<ActionState> {
   const lang = langOf(fd);
+  const email = text(fd, "email");
+  if (!(await loginAllowed(email))) return { error: tooMany(lang) };
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({
-    email: text(fd, "email"),
+    email,
     password: String(fd.get("password") ?? ""),
   });
-  if (error) return { error: authError(error.message, lang) };
+  if (error) {
+    if (/invalid login credentials/i.test(error.message)) await recordLoginFailure(email);
+    return { error: authError(error.message, lang) };
+  }
   revalidatePath("/", "layout");
   redirect(safeNext(fd.get("next")));
 }
@@ -58,6 +68,7 @@ export async function signup(_: ActionState, fd: FormData): Promise<ActionState>
   const password = String(fd.get("password") ?? "");
   if (nickname.length < 1 || nickname.length > 30) return { error: say(lang, "ニックネームは1〜30文字で入力してください。", "Your nickname must be 1–30 characters.") };
   if (password.length < 8) return { error: say(lang, "パスワードは8文字以上にしてください。", "Your password must be at least 8 characters.") };
+  if (!(await signupAllowed())) return { error: tooMany(lang) };
   const supabase = await createClient();
   const { error } = await supabase.auth.signUp({
     email: text(fd, "email"),
@@ -95,8 +106,10 @@ export async function deleteAccount(_: ActionState, fd: FormData): Promise<Actio
 
 export async function requestPasswordReset(_: ActionState, fd: FormData): Promise<ActionState> {
   const lang = langOf(fd);
+  const email = text(fd, "email");
+  if (!(await resetAllowed(email))) return { error: tooMany(lang) };
   const supabase = await createClient();
-  const { error } = await supabase.auth.resetPasswordForEmail(text(fd, "email"), {
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
     redirectTo: `${SITE_URL}/auth/confirm?next=${lp(lang, "/update-password")}`,
   });
   if (error) return { error: authError(error.message, lang) };
