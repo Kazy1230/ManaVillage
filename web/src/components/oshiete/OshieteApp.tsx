@@ -10,12 +10,11 @@ import { useEffect, useRef, useState } from "react";
 import { DAILY, HINT_VIDEOS, OSHIETE_LOCAL_KEY, TRIAL, dayKey } from "@/lib/oshiete/config";
 import { keywordJudge, type JudgeResponse } from "@/lib/oshiete/judge";
 import { doneCount, freshState, normalizeState, type Msg, type OshieteState } from "@/lib/oshiete/state";
-import { NUDGE, PEOPLE, PHASES, RETRY, TALKS, THANKS, type Talk, type Who } from "@/lib/oshiete/talks";
+import { PEOPLE, PHASES, TALKS, type Talk, type Who } from "@/lib/oshiete/talks";
 import { IconBack, IconBulb, IconCheck, IconMsg, IconNext, IconSend, IconStar, IconX } from "./icons";
 
 const LOCAL_KEY = OSHIETE_LOCAL_KEY;
 const IMG = { logo: "/oshiete/logo.png", grammar: "/oshiete/grammar.png", toeic: "/oshiete/toeic.png", toefl: "/oshiete/toefl.png", done: "/oshiete/talk.png" };
-const AV: Record<string, string> = { boy: "/oshiete/av_boy_jh.png", girl: "/oshiete/av_girl_hs.png", man: "/oshiete/av_man.png" };
 const LOGIN_URL = "/login?next=%2Foshiete";
 const SIGNUP_URL = "/signup?next=%2Foshiete";
 
@@ -69,7 +68,7 @@ function Avatar({ who, size }: { who: Who; size: number }) {
   const p = PEOPLE[who];
   return (
     <span className="av" aria-hidden="true" style={{ width: size, height: size, background: p.color }}>
-      <Image src={AV[p.av]} alt="" width={size} height={size} />
+      <Image src={`/oshiete/av_${who}.png`} alt="" width={size} height={size} />
     </span>
   );
 }
@@ -204,7 +203,12 @@ export default function OshieteApp({ viewer, saved, devTools }: { viewer: { nick
     if (stage === "mistake") {
       if (verdict.result === "solved") return solve(i);
       const reply = verdict.reply;
-      setS((s) => say(s, i, reply ?? RETRY));
+      setS((s) => {
+        if (reply) return say(s, i, reply);
+        const n = s.tries[i] ?? 0;
+        const lines = PEOPLE[t.who].retry;
+        return { ...say(s, i, lines[n % lines.length]), tries: { ...s.tries, [i]: n + 1 } };
+      });
       return;
     }
     if (verdict.result === "solved") {
@@ -226,14 +230,14 @@ export default function OshieteApp({ viewer, saved, devTools }: { viewer: { nick
     setS((s) => {
       const used = s.used[i] ?? [];
       const pick = used.indexOf(want) < 0 ? want : used.indexOf(1 - want) < 0 ? 1 - want : -1;
-      const next = pick >= 0 ? say(s, i, t.f[pick]) : say(s, i, NUDGE);
+      const next = pick >= 0 ? say(s, i, t.f[pick]) : say(s, i, PEOPLE[t.who].nudge);
       return pick >= 0 ? { ...next, used: { ...s.used, [i]: [...used, pick] } } : next;
     });
   }
 
   // 「ありがとう」を出した瞬間に解決を記録する(そのあとは送れない。読み込み直しても解決のまま)
   function solve(i: number) {
-    setS((s) => ({ ...say(s, i, THANKS), done: { ...s.done, [i]: true }, solvedAt: { ...s.solvedAt, [i]: Date.now() }, dayCount: s.dayCount + 1 }));
+    setS((s) => ({ ...say(s, i, PEOPLE[TALKS[i].who].thanks), done: { ...s.done, [i]: true }, solvedAt: { ...s.solvedAt, [i]: Date.now() }, dayCount: s.dayCount + 1 }));
     setTimeout(() => {
       // そのトークを開いたままのときだけ、一覧にもどって「解決！」を見せる
       let moved = false;
