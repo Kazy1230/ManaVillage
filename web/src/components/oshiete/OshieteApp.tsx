@@ -7,13 +7,13 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { DAILY, HINT_VIDEOS, TRIAL, dayKey } from "@/lib/oshiete/config";
+import { DAILY, HINT_VIDEOS, OSHIETE_LOCAL_KEY, TRIAL, dayKey } from "@/lib/oshiete/config";
 import { keywordJudge, type JudgeResponse } from "@/lib/oshiete/judge";
 import { doneCount, freshState, normalizeState, type Msg, type OshieteState } from "@/lib/oshiete/state";
 import { NUDGE, PEOPLE, PHASES, RETRY, TALKS, THANKS, type Talk, type Who } from "@/lib/oshiete/talks";
 import { IconBack, IconBulb, IconCheck, IconMsg, IconNext, IconSend, IconStar, IconX } from "./icons";
 
-const LOCAL_KEY = "oshiete-eigo-site-v1";
+const LOCAL_KEY = OSHIETE_LOCAL_KEY;
 const IMG = { logo: "/oshiete/logo.png", grammar: "/oshiete/grammar.png", toeic: "/oshiete/toeic.png", toefl: "/oshiete/toefl.png", done: "/oshiete/talk.png" };
 const AV: Record<string, string> = { boy: "/oshiete/av_boy_jh.png", girl: "/oshiete/av_girl_hs.png", man: "/oshiete/av_man.png" };
 const LOGIN_URL = "/login?next=%2Foshiete";
@@ -74,21 +74,43 @@ function Avatar({ who, size }: { who: Who; size: number }) {
   );
 }
 
+// 英語のページの小さなチャットから来たとき(/oshiete?talk=番号&a=書きかけの答え)。
+// 今日開けるトークならその番号と答え、開けないトークなら k = -1(一覧を出す)。印がなければ null
+function deepLink(s: OshieteState, loggedIn: boolean): { k: number; a: string } | null {
+  const params = new URLSearchParams(location.search);
+  const raw = params.get("talk");
+  if (raw === null) return null;
+  const k = Number(raw);
+  const quota = loggedIn ? DAILY : TRIAL;
+  const used = loggedIn ? Math.min(s.dayCount, DAILY) : Math.min(doneCount(s), TRIAL);
+  const open: number[] = [];
+  for (let j = 0; j < TALKS.length && open.length < quota - used; j++) if (!s.done[j]) open.push(j);
+  return Number.isInteger(k) && open.includes(k) ? { k, a: (params.get("a") ?? "").slice(0, 1000) } : { k: -1, a: "" };
+}
+
 export default function OshieteApp({ viewer, saved, devTools }: { viewer: { nickname: string } | null; saved: OshieteState | null; devTools: boolean }) {
   const loggedIn = !!viewer;
   // 最初の状態:ログインした人は Supabase の保存、まだなければ(体験版のあとに初めてログインしたとき)このブラウザの体験版の分を引きつぐ
   const [init] = useState(() => {
     const base = (loggedIn ? saved ?? loadLocal() : loadLocal()) ?? freshState();
     const r = rolled(base);
-    return { s: r.s, fresh: r.fresh, upload: loggedIn && !saved };
+    const deep = deepLink(r.s, loggedIn);
+    const s = deep && deep.k >= 0 && !r.s.qtime[deep.k] ? { ...r.s, qtime: { ...r.s.qtime, [deep.k]: now() } } : r.s;
+    return { s, fresh: r.fresh, upload: loggedIn && !saved, deep };
   });
   const [S, setS] = useState<OshieteState>(init.s);
   const [ui, setUi] = useState<UI>(() => ({
-    view: "top", cur: -1, judging: {}, note: {}, hint: false, leaving: -1, fresh: init.fresh, bump: false, showDone: false, confirmReset: false,
+    view: init.deep ? (init.deep.k >= 0 ? "chat" : "list") : "top", cur: init.deep?.k ?? -1,
+    judging: {}, note: {}, hint: false, leaving: -1, fresh: init.fresh, bump: false, showDone: false, confirmReset: false,
     modal: modalFor(init.s, loggedIn),
   }));
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useState(init.deep?.a ?? "");
   const sRef = useRef(S);
+
+  // 英語のページの小さなチャットから来たときは、アドレスの印(?talk=…&a=…)を消しておく
+  useEffect(() => {
+    if (init.deep) history.replaceState(null, "", location.pathname);
+  }, [init.deep]);
   const box = useRef<HTMLTextAreaElement>(null);
   const msgs = useRef<HTMLDivElement>(null);
 

@@ -5,6 +5,9 @@ export const DAILY = 3;
 // ログインしなくても遊べる数(体験版。最初の1日の分)
 export const TRIAL = 3;
 
+// このブラウザに残す進み具合の名前(アプリと、英語のページの小さなチャットの両方が読む)
+export const OSHIETE_LOCAL_KEY = "oshiete-eigo-site-v1";
+
 // ヒント動画(YouTube の限定公開)の動画 ID。https://youtu.be/XXXXXXXXXXX の XXXXXXXXXXX の部分を入れる。
 // 空のままなら、ヒントには解説文だけが出る
 export const HINT_VIDEOS: Record<string, string> = {
