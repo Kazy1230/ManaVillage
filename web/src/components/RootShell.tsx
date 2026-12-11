@@ -1,4 +1,5 @@
 import { Newsreader } from "next/font/google";
+import OshieteBubble from "@/components/OshieteBubble";
 import ScrollEffects from "@/components/ScrollEffects";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
@@ -19,6 +20,7 @@ export default async function RootShell({ lang, section, children }: { lang: Lan
         <main>{children}</main>
         <SiteFooter loggedIn={!!viewer} lang={lang} />
         <ScrollEffects />
+        {lang === "ja" && <OshieteBubble loggedIn={!!viewer} />}
       </body>
     </html>
   );
