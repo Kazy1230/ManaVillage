@@ -3,40 +3,51 @@
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { OSHIETE_LOCAL_KEY, TRIAL } from "@/lib/oshiete/config";
+import { DAILY, OSHIETE_LOCAL_KEY, TRIAL, dayKey } from "@/lib/oshiete/config";
 import { sectionOfPath } from "@/lib/sections";
 
 export type BubbleTalk = { name: string; profile: string; color: string; av: string; q: string };
 
 // 小さくしたかどうかは、ブラウザのタブを閉じるまで覚えておく(ページを移るたびに開き直さない)
 const MIN_KEY = "oshiete-bubble-min";
+// 生徒と質問を切り替える間隔(質問を読み切れる長さ)
+const ROTATE_MS = 6000;
 
-// 次に答える質問(おしえて英語のアプリと同じく、まだ解決していない最初のトーク)。
-// 体験版の3トークを終えた、ログインしていない人には出さない
-function nextTalk(count: number, loggedIn: boolean): number {
-  let done: Record<string, boolean> = {};
+// 今日まだ答えられる質問(おしえて英語のアプリの一覧と同じ:解決していないトークを前から、残りの数だけ)。
+// ログインしていない人は体験版の3つ、ログインした人は1日3つ
+function openTalks(count: number, loggedIn: boolean): number[] {
+  let s: { done?: Record<string, boolean>; day?: string; dayCount?: number } = {};
   try {
     const raw = localStorage.getItem(OSHIETE_LOCAL_KEY);
-    if (raw) done = (JSON.parse(raw) as { done?: Record<string, boolean> }).done ?? {};
+    if (raw) s = JSON.parse(raw);
   } catch {}
-  if (!loggedIn && Object.values(done).filter(Boolean).length >= TRIAL) return -1;
-  for (let k = 0; k < count; k++) if (!done[k]) return k;
-  return -1;
+  const done = s.done ?? {};
+  const used = loggedIn
+    ? Math.min(s.day === dayKey() ? s.dayCount ?? 0 : 0, DAILY)
+    : Math.min(Object.values(done).filter(Boolean).length, TRIAL);
+  const rest = (loggedIn ? DAILY : TRIAL) - used;
+  const list: number[] = [];
+  for (let k = 0; k < count && list.length < rest; k++) if (!done[k]) list.push(k);
+  return list;
 }
 
 export default function OshieteBubbleClient({ talks, loggedIn }: { talks: BubbleTalk[]; loggedIn: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
   const show = sectionOfPath(pathname) === "english";
-  const [k, setK] = useState(-1);
+  const [list, setList] = useState<number[]>([]);
+  const [pos, setPos] = useState(0);
+  const [fading, setFading] = useState(false);
   const [min, setMin] = useState(false);
   const [draft, setDraft] = useState("");
+  const [hold, setHold] = useState(false);
 
   // ブラウザに残っている進み具合と、小さくしたかどうかを読む(画面に出したあと)
   useEffect(() => {
     if (!show) return;
     const id = requestAnimationFrame(() => {
-      setK(nextTalk(talks.length, loggedIn));
+      setList(openTalks(talks.length, loggedIn));
+      setPos(0);
       try {
         setMin(sessionStorage.getItem(MIN_KEY) === "1");
       } catch {}
@@ -44,7 +55,28 @@ export default function OshieteBubbleClient({ talks, loggedIn }: { talks: Bubble
     return () => cancelAnimationFrame(id);
   }, [show, talks.length, loggedIn]);
 
-  if (!show || k < 0) return null;
+  // 質問が2つ以上残っていれば、生徒と質問を順に切り替える。
+  // マウスを乗せている間・入力欄を使っている間・答えを書きかけの間は止める
+  const paused = hold || draft.trim() !== "";
+  useEffect(() => {
+    if (list.length < 2 || paused) return;
+    let swap: ReturnType<typeof setTimeout> | undefined;
+    const id = setInterval(() => {
+      setFading(true);
+      swap = setTimeout(() => {
+        setPos((p) => (p + 1) % list.length);
+        setFading(false);
+      }, 250);
+    }, ROTATE_MS);
+    return () => {
+      clearInterval(id);
+      if (swap) clearTimeout(swap);
+      setFading(false);
+    };
+  }, [list.length, paused]);
+
+  if (!show || list.length === 0) return null;
+  const k = list[pos % list.length];
   const t = talks[k];
 
   const minimize = (v: boolean) => {
@@ -75,16 +107,43 @@ export default function OshieteBubbleClient({ talks, loggedIn }: { talks: Bubble
   }
 
   return (
-    <aside className="ob" aria-label="おしえて英語">
-      <button type="button" className="ob-x" aria-label="小さくする" onClick={() => minimize(true)}>×</button>
-      <div className="ob-head">
-        <span className="ob-app">おしえて英語</span>
-        <span className="ob-who">{t.name}<small>{t.profile}</small></span>
-      </div>
-      <button type="button" className="ob-msg" onClick={open}>
-        {avatar(40)}
-        <span className="ob-q">{t.q}</span>
+    <aside
+      className="ob"
+      aria-label="おしえて英語"
+      onMouseEnter={() => setHold(true)}
+      onMouseLeave={() => setHold(false)}
+      onFocus={() => setHold(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setHold(false);
+      }}
+    >
+      <button type="button" className="ob-x" aria-label="小さくする" onClick={() => minimize(true)}>
+        <svg viewBox="0 0 12 12" width="10" height="10" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
       </button>
+      <div className={"ob-turn" + (fading ? " out" : "")} aria-live="polite">
+        <div className="ob-head">
+          <span className="ob-app">おしえて英語</span>
+          <span className="ob-who">{t.name}<small>{t.profile}</small></span>
+        </div>
+        <button type="button" className="ob-msg" onClick={open}>
+          {avatar(40)}
+          <span className="ob-q">{t.q}</span>
+        </button>
+      </div>
+      {list.length > 1 && (
+        <div className="ob-pager">
+          {list.map((j, n) => (
+            <button
+              key={j}
+              type="button"
+              className={"ob-pg" + (n === pos % list.length ? " on" : "")}
+              aria-label={`${talks[j].name}の質問`}
+              aria-current={n === pos % list.length}
+              onClick={() => setPos(n)}
+            />
+          ))}
+        </div>
+      )}
       <form
         className="ob-form"
         onSubmit={(e) => {
