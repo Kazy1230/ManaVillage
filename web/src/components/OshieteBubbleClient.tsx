@@ -3,8 +3,8 @@
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { DAILY, OSHIETE_LOCAL_KEY, TRIAL, dayKey } from "@/lib/oshiete/config";
-import { normalizeState } from "@/lib/oshiete/state";
+import { OSHIETE_LOCAL_KEY } from "@/lib/oshiete/config";
+import { normalizeState, openTalkList, type OshieteState } from "@/lib/oshiete/state";
 import { sectionOfPath } from "@/lib/sections";
 
 export type BubbleTalk = { name: string; profile: string; color: string; av: string; q: string };
@@ -14,22 +14,27 @@ const MIN_KEY = "oshiete-bubble-min";
 // 生徒と質問を切り替える間隔(質問を読み切れる長さ)
 const ROTATE_MS = 6000;
 
-// 今日まだ答えられる質問(おしえて英語のアプリの一覧と同じ:解決していないトークを前から、残りの数だけ)。
-// ログインしていない人は体験版の3つ、ログインした人は1日3つ
-function openTalks(count: number, loggedIn: boolean): number[] {
-  let s: { done?: Record<string, boolean>; day?: string; dayCount?: number } = {};
+// このブラウザに残っている進み具合(ログインしていない人の体験版。ログインした人の、まだサーバーに送っていない分)
+function localState(): OshieteState | null {
   try {
     const raw = localStorage.getItem(OSHIETE_LOCAL_KEY);
-    if (raw) s = normalizeState(JSON.parse(raw)) ?? {};
-  } catch {}
-  const done = s.done ?? {};
-  const used = loggedIn
-    ? Math.min(s.day === dayKey() ? s.dayCount ?? 0 : 0, DAILY)
-    : Math.min(Object.values(done).filter(Boolean).length, TRIAL);
-  const rest = (loggedIn ? DAILY : TRIAL) - used;
-  const list: number[] = [];
-  for (let k = 0; k < count && list.length < rest; k++) if (!done[k]) list.push(k);
-  return list;
+    return raw ? normalizeState(JSON.parse(raw)) : null;
+  } catch {
+    return null;
+  }
+}
+
+// ログインした人の進み具合はサーバーにだけ保存される(アプリはこのブラウザには書かない)ので、サーバーから読む。
+// まだ保存がない人(体験版のあとに初めてログインした人)は、アプリと同じに、このブラウザの体験版の分を使う
+async function serverState(): Promise<OshieteState | null | undefined> {
+  try {
+    const res = await fetch("/api/oshiete/state", { cache: "no-store" });
+    if (!res.ok) return undefined;
+    const body = (await res.json()) as { state?: unknown };
+    return normalizeState(body.state);
+  } catch {
+    return undefined;
+  }
 }
 
 export default function OshieteBubbleClient({ talks, loggedIn }: { talks: BubbleTalk[]; loggedIn: boolean }) {
@@ -46,14 +51,27 @@ export default function OshieteBubbleClient({ talks, loggedIn }: { talks: Bubble
   // ブラウザに残っている進み具合と、小さくしたかどうかを読む(画面に出したあと)
   useEffect(() => {
     if (!show) return;
+    let alive = true;
     const id = requestAnimationFrame(() => {
-      setList(openTalks(talks.length, loggedIn));
+      const local = localState();
+      const fromLocal = () => (local ? openTalkList(local, talks.length, loggedIn) : openTalkList({ done: {}, day: "", dayCount: 0 }, talks.length, loggedIn));
+      setList(loggedIn ? [] : fromLocal());
       setPos(0);
       try {
         setMin(sessionStorage.getItem(MIN_KEY) === "1");
       } catch {}
+      if (!loggedIn) return;
+      // 読めなかったとき(通信の失敗など)は、出さない(古い並びを出さない)
+      void serverState().then((saved) => {
+        if (!alive || saved === undefined) return;
+        setList(saved ? openTalkList(saved, talks.length, true) : fromLocal());
+        setPos(0);
+      });
     });
-    return () => cancelAnimationFrame(id);
+    return () => {
+      alive = false;
+      cancelAnimationFrame(id);
+    };
   }, [show, talks.length, loggedIn]);
 
   // 質問が2つ以上残っていれば、生徒と質問を順に切り替える。

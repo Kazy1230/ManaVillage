@@ -3,6 +3,19 @@ import { getViewer } from "@/lib/auth";
 import { normalizeState } from "@/lib/oshiete/state";
 import { createClient } from "@/lib/supabase/server";
 
+// 小さなチャット(英語のページの右下)が、最新の進み具合を読むための口。本人の行だけ(RLS)
+export async function GET() {
+  const viewer = await getViewer();
+  if (!viewer) return Response.json({ error: "login required" }, { status: 401 });
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("oshiete_progress").select("state").eq("user_id", viewer.id).maybeSingle();
+  if (error) {
+    console.error("[oshiete state get]", error.message);
+    return Response.json({ error: "load failed" }, { status: 500 });
+  }
+  return Response.json({ state: normalizeState(data?.state) }, { headers: { "Cache-Control": "no-store" } });
+}
+
 export async function PUT(request: Request) {
   const viewer = await getViewer();
   if (!viewer) return Response.json({ error: "login required" }, { status: 401 });
