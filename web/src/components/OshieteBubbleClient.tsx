@@ -124,9 +124,9 @@ export default function OshieteBubbleClient({ talks, loggedIn }: { talks: Bubble
       <div className={"ob-turn" + (fading ? " out" : "")} aria-live="polite">
         <div className="ob-head">
           <span className="ob-app">おしえて英語</span>
-          <span className="ob-who">{t.name}<small>{t.profile}</small></span>
+          <span className="ob-tag">教える側が1番伸びる</span>
         </div>
-        <button type="button" className="ob-msg" onClick={open}>
+        <button type="button" className="ob-msg" onClick={open} aria-label={`${t.name}（${t.profile}）の質問：${t.q}`}>
           {avatar(40)}
           <span className="ob-q">{t.q}</span>
         </button>
