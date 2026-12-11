@@ -1,33 +1,71 @@
 // おしえて英語の中身(質問・解説・判定の要点)。
 // もとは C:\まなビレッジ\ウェブ部\おしえて英語課\企画チーム\app\oshiete.html(おしえて英語課\企画チーム\docs\基本英文法_設計.md と同じ)から、そのまま移したもの。
 // key:解決の要点(AIの判定に使う)。kw:AIが使えないときの簡易判定。f:追い質問。mistake:わざと間違い
+// thanks:お礼。nudge:ヒントを見てほしいとき。retry:言い直してほしいとき(順に回す)
+// 問題の数や順番を変えるときは、保存ずみの進み具合(番号でひも付く)の読み替えを state.ts に足す
 
-export type Who = "haru" | "riko" | "takumi";
+export type Who = "haru" | "riko" | "takumi" | "satoru" | "mio";
 export type Phase = { num: number; name: string; map: string; mapTitle: string };
 export type Mistake = { t: string; fix: string; kw: string[] };
 export type Talk = { ph: number; who: Who; topic: string; video: string; q: string[]; key: string[]; kw: string[]; f: [string, string]; hint: string; mistake?: Mistake };
 
-export const PEOPLE: Record<Who, { name: string; profile: string; av: string; color: string; honorific: string }> = {
+export const PEOPLE: Record<Who, { name: string; profile: string; color: string; honorific: string; thanks: string; nudge: string; retry: string[] }> = {
   "haru": {
     "name": "ハル",
     "profile": "中学2年",
-    "av": "boy",
     "color": "#FFD3B0",
-    "honorific": "くん"
+    "honorific": "くん",
+    "thanks": "わかった！ぼく天才になったかも！",
+    "nudge": "先生、ぼくの頭が追いつかない！ヒント見てから、もう一回お願い！",
+    "retry": [
+      "えっ、どこがちがうの！？もう一回、ぼくにも分かるように教えて！"
+    ]
   },
   "riko": {
     "name": "リコ",
     "profile": "高校1年",
-    "av": "girl",
     "color": "#CFE3FF",
-    "honorific": "さん"
+    "honorific": "さん",
+    "thanks": "え、先生神じゃん。ありがと〜！",
+    "nudge": "まって、まだピンとこない。ヒント見てから、もう一回教えて？",
+    "retry": [
+      "え、待って。どこがダメだった？もうちょい詳しく！"
+    ]
   },
   "takumi": {
     "name": "タクミ",
-    "profile": "社会人・学び直し",
-    "av": "man",
+    "profile": "高校2年",
     "color": "#D3EEDA",
-    "honorific": "さん"
+    "honorific": "くん",
+    "thanks": "理解しました。理解の早い僕も、さすがです。",
+    "nudge": "この僕に伝わらないとは。ヒントを見てから、もう一度お願いします。",
+    "retry": [
+      "この僕が間違えた…？どこがどう違うのか、詳しくお願いします。"
+    ]
+  },
+  "satoru": {
+    "name": "サトル",
+    "profile": "高校3年",
+    "color": "#E7D9F7",
+    "honorific": "くん",
+    "thanks": "筋が通りました。ありがとうございます。",
+    "nudge": "まだ納得できません。ヒントを確認して、もう一度説明してもらえますか？",
+    "retry": [
+      "それだけでは分かりません。どこが、なぜ違うんですか？"
+    ]
+  },
+  "mio": {
+    "name": "ミオ",
+    "profile": "大学生",
+    "color": "#FFD6E4",
+    "honorific": "さん",
+    "thanks": "すっきりした！先生、教えるの上手だね。",
+    "nudge": "うーん、まだ分かんない。ヒント見て、もう一回ゆっくり教えて？",
+    "retry": [
+      "え、ちがった？じゃあ居残りだね。先生も一緒に残ってくれるなら、うれしいけど？",
+      "えー、間違えちゃった。隣に座って、どこがダメか教えて？",
+      "ちがった？先生がていねいに教えてくれるなら、もう一回くらい間違えてもいいかも。"
+    ]
   }
 };
 
@@ -65,8 +103,7 @@ export const TALKS: Talk[] = [
     "topic": "I music like.",
     "video": "SVO",
     "q": [
-      "先生、質問いいですか？",
-      "「私は音楽が好き」を英語にしたくて、I music like. って書いたら×でした。日本語と同じ順番じゃダメなんですか？"
+      "先生！「私は音楽が好き」って I music like. って書いたら×だった！日本語の順番どおりなのに！天才かと思ったのに！"
     ],
     "key": [
       "英語は「主語→動詞→何を」の順",
@@ -93,8 +130,8 @@ export const TALKS: Talk[] = [
       "likeを前"
     ],
     "f": [
-      "じゃあ「私はテニスをする」は、どの順番ですか？",
-      "「音楽が好き」なのに、music が動詞の後ろでいいんですか？"
+      "じゃあ「私はテニスをする」は、どの順番！？テニスが先！？",
+      "「音楽が好き」なのに、music が後ろでいいの！？"
     ],
     "hint": "英語は「だれが → どうする → 何を」の順番です。日本語は動詞が最後ですが、英語は動詞が2番目に来ます。\nI like music.（S V O）\n\n日本語では「音楽が好き」と言いますが、英語では like のすぐ後ろが「何を（O）」の場所です。"
   },
@@ -104,7 +141,7 @@ export const TALKS: Talk[] = [
     "topic": "She stayed calm.",
     "video": "SVC",
     "q": [
-      "She stayed calm. って、「彼女は落ち着いて泊まった」ってことですか？ stay って「泊まる」ですよね？"
+      "先生まって。She stayed calm. って「彼女は落ち着いて泊まった」ってこと？stay って「泊まる」じゃん？"
     ],
     "key": [
       "stay＋様子は「〜のままでいる」（be動詞と同じイコールの仲間）",
@@ -120,8 +157,8 @@ export const TALKS: Talk[] = [
       "冷静"
     ],
     "f": [
-      "じゃあ I stayed at a hotel. の stay は、どういう意味ですか？",
-      "The door remained open. は、どういう意味ですか？"
+      "じゃあ I stayed at a hotel. の stay は何？これは泊まってるよね？",
+      "じゃあ The door remained open. は？ドアも落ち着いてんの？"
     ],
     "hint": "stay と remain は、be動詞と同じ「＝」の仲間です。後ろに様子（C）が来ると、「〜のままでいる」という意味になります。\nShe stayed calm.＝彼女は落ち着いたままだった（彼女＝落ち着いている）\nThe door remained open.＝ドアは開いたままだった（ドア＝開いている）\n\nbe動詞はその時の状態、stay・remain は「その状態が続く」という意味です。どれも S V C の形です。\n\n後ろに様子ではなく場所が来ると、stay は「泊まる」です。\nI stayed at a hotel.（ホテルに泊まった）"
   },
@@ -131,7 +168,7 @@ export const TALKS: Talk[] = [
     "topic": "I go to school.",
     "video": "SV",
     "q": [
-      "I go to school. の to って何ですか？ I go school. じゃダメなんですか？"
+      "先生、この僕としたことが。I go to school. の to は何でしょう？I go school. のほうが、すっきりして美しいのに。"
     ],
     "key": [
       "go は後ろに名詞を直接置けない",
@@ -149,12 +186,12 @@ export const TALKS: Talk[] = [
       "学校へ"
     ],
     "f": [
-      "じゃあ listen music もダメなんですか？",
-      "じゃあ I like school. は、to が要らないんですか？"
+      "では listen music もいけないのですか？響きは美しいのに。",
+      "では I like school. に to が要らないのはなぜです？"
     ],
     "hint": "go は、後ろに「〜を」の名詞を直接置けない動詞です。\n「どこへ」を足したいときは to でつなぎます。to school は「学校へ」という付け足しなので、文の形には数えません。\nI go (to school).＝S V\n\nlive（住む）や listen（聞く）も同じで、live in Tokyo、listen to music と言います。動詞によって、後ろに名詞を直接置けるかどうかが決まっています。",
     "mistake": {
-      "t": "わかった！じゃあ「私は東京に住んでいる」は I live Tokyo. ですね！",
+      "t": "なるほど。では「僕は東京に住んでいる」は I live Tokyo. ですね。さすが僕。",
       "fix": "I live in Tokyo.（live も後ろに名詞を直接置けないので in でつなぐ）",
       "kw": [
         "live in",
@@ -181,7 +218,7 @@ export const TALKS: Talk[] = [
     "topic": "He bought me a present.",
     "video": "SVOO",
     "q": [
-      "He bought me a present. って、彼が私を買ったんですか！？"
+      "先生、大事件！He bought me a present. って、彼がぼくを買ったの！？ぼく、いくら！？"
     ],
     "key": [
       "名詞が2つ並ぶと「人に・物を」",
@@ -196,12 +233,12 @@ export const TALKS: Talk[] = [
       "くれた"
     ],
     "f": [
-      "じゃあ She gave me a pen. は、どういう意味ですか？",
-      "どっちが「〜に」で、どっちが「〜を」か、どう見分けるんですか？"
+      "じゃあ She gave me a pen. は！？ぼく、また何かされた！？",
+      "どっちが「〜に」で、どっちが「〜を」なの！？どうやって見分けるの！？"
     ],
     "hint": "give・buy・send・show・teach などは、後ろに名詞を2つ並べられます。順番は「人に → 物を」の順です。\nHe bought me a present.＝彼は私にプレゼントを買ってくれた（S V O O）",
     "mistake": {
-      "t": "わかった！じゃあ「先生は私たちに英語を教える」は The teacher teaches English us. ですね！",
+      "t": "わかった！じゃあ「先生は私たちに英語を教える」は The teacher teaches English us. だ！天才かもしれん！",
       "fix": "The teacher teaches us English.（人→物の順）",
       "kw": [
         "teaches us english",
@@ -211,11 +248,11 @@ export const TALKS: Talk[] = [
   },
   {
     "ph": 1,
-    "who": "riko",
+    "who": "mio",
     "topic": "The news made me happy.",
     "video": "SVOC",
     "q": [
-      "The news made me happy. って、ニュースが私を作ったんですか？"
+      "ねえ先生、The news made me happy. って、ニュースが私を作ったの？教えてくれたら、私のハッピーなニュースも話すね。"
     ],
     "key": [
       "「ニュースが私を幸せにした」という意味",
@@ -228,12 +265,12 @@ export const TALKS: Talk[] = [
       "="
     ],
     "f": [
-      "「作った」じゃないなら、make はいつ「作る」なんですか？",
-      "me と happy は、どういう関係なんですか？"
+      "「作った」じゃないなら、make はいつ「作る」なの？",
+      "me と happy は、どういう関係なの？気になる。"
     ],
     "hint": "make・call・name・keep などは、「O を C にする（と呼ぶ）」という形になります。後ろの2つはイコールの関係です。\nThe news made me happy.＝ニュースが私を幸せにした（私＝幸せ）。S V O C の形です。\n\n後ろに名詞が1つだけなら、make は「作る」です（make a cake）。",
     "mistake": {
-      "t": "わかった！じゃあ「その歌は私を悲しくさせた」は The song made sad me. ですね！",
+      "t": "わかった！じゃあ「その歌は私を悲しくさせた」は The song made sad me. だね。今度いっしょに聞く？",
       "fix": "The song made me sad.（O→C の順。me＝sad）",
       "kw": [
         "made me sad",
@@ -243,11 +280,11 @@ export const TALKS: Talk[] = [
   },
   {
     "ph": 1,
-    "who": "takumi",
+    "who": "satoru",
     "topic": "She is in the room.",
     "video": "SVC",
     "q": [
-      "be動詞は「＝」って習ったんですけど、She is in the room. って、彼女＝部屋ってことですか？"
+      "先生、be動詞は「＝」だと習いました。では She is in the room. は、彼女＝部屋ですか？おかしくないですか？"
     ],
     "key": [
       "後ろが場所なら、be動詞は「いる・ある」",
@@ -261,12 +298,12 @@ export const TALKS: Talk[] = [
       "存在"
     ],
     "f": [
-      "じゃあ My bag is on the desk. は、どういう意味ですか？",
-      "She is a teacher. のときは、イコールなんですか？"
+      "では My bag is on the desk. は、どういう意味になりますか？",
+      "では She is a teacher. のときは、イコールなんですか？"
     ],
     "hint": "be動詞は、後ろに来るもので意味が変わります。\n・be＋様子や職業（happy, a teacher）＝「〜だ」\n　She is happy.（彼女＝幸せ、S V C）\n・be＋場所（in the room）＝「〜にいる・ある」\n　She is in the room.（彼女は部屋にいる、S V）\n　in the room は付け足しなので、彼女＝部屋ではありません。\n\nこのときも be動詞は省けません。be動詞そのものが「いる・ある」の意味を持っています。\nI am in Tokyo.（私は東京にいる）",
     "mistake": {
-      "t": "わかった！じゃあ「私は東京にいます」は I in Tokyo. ですね！ イコールじゃないなら、be動詞は要らないんですよね？",
+      "t": "イコールでないなら be動詞は不要ですね。「私は東京にいます」は I in Tokyo. で合っていますか？",
       "fix": "I am in Tokyo.（be動詞は省けない。be動詞そのものが「いる・ある」の意味を持っている）",
       "kw": [
         "i am in tokyo",
@@ -288,11 +325,11 @@ export const TALKS: Talk[] = [
   },
   {
     "ph": 1,
-    "who": "haru",
+    "who": "takumi",
     "topic": "I gave a book him.",
     "video": "SVOO",
     "q": [
-      "「彼に本をあげた」を I gave a book him. って書いたら×でした。なんでですか？"
+      "先生、「彼に本をあげた」を I gave a book him. と書いたら×でした。この僕の英文がですよ？"
     ],
     "key": [
       "並べる順番は「人→物」",
@@ -315,12 +352,12 @@ export const TALKS: Talk[] = [
       "himが先"
     ],
     "f": [
-      "じゃあ I gave him a book. ならOKですか？",
-      "物を先に言いたいときは、どうすればいいんですか？"
+      "では I gave him a book. なら、合格ですか？",
+      "どうしても物を先に言いたい場合は？僕は本を主役にしたいのです。"
     ],
     "hint": "give の後ろに2つ並べるときは、「人に → 物を」の順です。\nI gave him a book.\n\n物を先に言いたいときは、人の前に to を付けます。\nI gave a book to him.（このとき to him は付け足し）",
     "mistake": {
-      "t": "わかった！じゃあ「友達に手紙を送った」は I sent a letter my friend. ですね！",
+      "t": "理解しました。「友達に手紙を送った」は I sent a letter my friend. ですね。完璧すぎて怖いです。",
       "fix": "I sent my friend a letter. または I sent a letter to my friend.",
       "kw": [
         "sent my friend a letter",
@@ -334,7 +371,7 @@ export const TALKS: Talk[] = [
     "topic": "He runs fast.",
     "video": "SV",
     "q": [
-      "He runs fast. の fast って、「〜を」なんですか？ 動詞の後ろにあるから…"
+      "まって先生。He runs fast. の fast って「〜を」なの？彼ピが速いを走ったって日本語やばくない？"
     ],
     "key": [
       "fast は「〜を」ではなく、動きの様子を足す言葉",
@@ -348,18 +385,18 @@ export const TALKS: Talk[] = [
       "どのように"
     ],
     "f": [
-      "じゃあ She sings well. の well も同じですか？",
-      "「〜を」かどうかは、どうやって見分けるんですか？"
+      "じゃあ She sings well. の well も同じ感じ？",
+      "てか「〜を」かどうかって、どうやって見分けるの？"
     ],
     "hint": "動詞の後ろに来る言葉が、全部「〜を（O）」とは限りません。\nfast は「速く」という、動きの様子を足す言葉（付け足し）です。He runs fast. は、S V（彼は走る）に「速く」を足しただけです。\n\n見分け方は、「〜を」と訳せるかどうか。「速くを走る」は変なので、O ではありません。"
   },
   {
     "ph": 1,
-    "who": "takumi",
+    "who": "mio",
     "topic": "We call him Ken.",
     "video": "SVOC",
     "q": [
-      "We call him Ken. って、「彼をケンに呼ぶ」？ 日本語にするとよくわからないです…"
+      "ねえ先生、We call him Ken. って「ケンを呼ぶ」ってこと？誘う話かと思った。今度の勉強会、先生のことも呼んでいい？"
     ],
     "key": [
       "「私たちは彼をケンと呼ぶ」という意味",
@@ -375,26 +412,26 @@ export const TALKS: Talk[] = [
       "呼び名"
     ],
     "f": [
-      "じゃあ They named the dog Pochi. は、どういう意味ですか？",
-      "him と Ken の順番を逆にしたらダメですか？"
+      "じゃあ They named the dog Pochi. は？犬も呼んでるの？",
+      "him と Ken、順番を逆にしたらダメ？"
     ],
     "hint": "call A B は「A を B と呼ぶ」という意味です。him と Ken はイコールです（彼＝ケン）。S V O C の形です。\nname A B（A を B と名づける）も同じ形です。順番は「呼ばれる人 → 呼び名」です。",
     "mistake": {
-      "t": "わかった！じゃあ「みんなは私をハルと呼ぶ」は Everyone calls Haru me. ですね！",
-      "fix": "Everyone calls me Haru.（呼ばれる人→呼び名の順）",
+      "t": "わかった！じゃあ「みんなは私をミオと呼ぶ」は Everyone calls Mio me. だね。先生も呼んでみて？",
+      "fix": "Everyone calls me Mio.（呼ばれる人→呼び名の順）",
       "kw": [
-        "calls me haru",
-        "me haru"
+        "calls me mio",
+        "me mio"
       ]
     }
   },
   {
     "ph": 1,
-    "who": "haru",
+    "who": "satoru",
     "topic": "made me a cake / made me happy",
     "video": "SVOC",
     "q": [
-      "She made me a cake. と She made me happy. って、同じ made me なのに、意味がぜんぜん違うんですか？"
+      "先生、She made me a cake. と She made me happy. は、同じ made me なのに意味が違います。何を根拠に見分けるんですか？"
     ],
     "key": [
       "後ろの2つがイコールかどうかで見分ける",
@@ -412,12 +449,12 @@ export const TALKS: Talk[] = [
       "私にケーキ"
     ],
     "f": [
-      "じゃあ He made me angry. は、どっちですか？",
-      "She made me a dress. は、どっちですか？"
+      "では He made me angry. は、どちらの形ですか？",
+      "では She made me a dress. は、どちらですか？根拠も知りたいです。"
     ],
     "hint": "後ろの2つがイコールかどうかで見分けます。\n・me ≠ a cake（私はケーキではない）\n　→「人に・物を」（S V O O）：私にケーキを作ってくれた\n・me ＝ happy（私＝幸せ）\n　→「O を C にする」（S V O C）：私を幸せにした",
     "mistake": {
-      "t": "わかった！じゃあ She made me a teacher. も、ケーキと同じで「私に先生を作ってくれた」ですね！",
+      "t": "では She made me a teacher. も同じで「私に先生を作ってくれた」ですね。理屈は通っていますよね？",
       "fix": "私＝先生なので「私を先生にした」（S V O C）。イコールかどうかで見分ける",
       "kw": [
         "先生にした",
@@ -437,7 +474,7 @@ export const TALKS: Talk[] = [
     "topic": "Wait me.",
     "video": "JITA",
     "q": [
-      "「ちょっと待って」を Wait me. って言ったら、変な顔をされました。なんでですか？"
+      "先生！「ちょっと待って」を Wait me. って言ったら、変な顔された！ぼくの顔が変だったのかな！？"
     ],
     "key": [
       "wait は後ろに名詞を直接置けない",
@@ -452,8 +489,8 @@ export const TALKS: Talk[] = [
       "置けない"
     ],
     "f": [
-      "じゃあ「バスを待ってる」は、どう言うんですか？",
-      "「〜を待つ」なのに、なんで「〜を」が使えないんですか？"
+      "じゃあ「バスを待ってる」は何て言うの！？今まさに待ってるんだけど！",
+      "「〜を待つ」なのに、なんで「〜を」が使えないの！？"
     ],
     "hint": "wait は、後ろに名詞を直接置けない動詞（自動詞）です。「〜を待つ」と言うときは、for でつなぎます。\nWait for me.（私を待って）\n\n日本語では「私を待つ」ですが、英語の wait は「〜を」を直接とれません。"
   },
@@ -463,7 +500,7 @@ export const TALKS: Talk[] = [
     "topic": "He married with her.",
     "video": "JITA",
     "q": [
-      "「彼は彼女と結婚した」を He married with her. って書いたら×でした。「彼女と」なのに、なんで with がダメなんですか？"
+      "まって先生。「彼は彼女と結婚した」を He married with her. って書いたら×なんだけど。「彼女と」なのに with ダメとか、ひとりで結婚する感じ？"
     ],
     "key": [
       "marry は後ろに名詞を直接置ける",
@@ -479,12 +516,12 @@ export const TALKS: Talk[] = [
       "必要ない"
     ],
     "f": [
-      "じゃあ「私と結婚して」は、どう言うんですか？",
-      "なんで日本語と英語で違うんですか？"
+      "じゃあ「私と結婚して」はどう言うの？プロポーズ用に知っときたい。",
+      "てか、なんで日本語と英語で違うの？"
     ],
     "hint": "marry は、後ろに名詞を直接置ける動詞（他動詞）です。\nHe married her.（彼は彼女と結婚した）\n\n日本語の「〜と」につられて with を付けたくなりますが、要りません。\n反対に、talk（話す）は直接置けない動詞なので、talk to her / talk with her と言います。",
     "mistake": {
-      "t": "わかった！じゃあ「彼女と話した」も I talked her. ですね！ with は要らないんですよね？",
+      "t": "わかった！じゃあ「彼女と話した」も I talked her. でしょ！with いらないってことね！",
       "fix": "I talked to her. / I talked with her.（talk は直接置けない動詞）",
       "kw": [
         "talked to",
@@ -504,11 +541,11 @@ export const TALKS: Talk[] = [
   },
   {
     "ph": 2,
-    "who": "takumi",
+    "who": "satoru",
     "topic": "arrived / reached",
     "video": "JITA",
     "q": [
-      "「東京に着いた」を I arrived Tokyo. って書いたら×でした。でも I reached Tokyo. は○。同じ「着いた」なのに、なんでですか？"
+      "先生、I arrived Tokyo. は×で、I reached Tokyo. は○でした。同じ「着いた」です。この違いに、理由はあるんですか？"
     ],
     "key": [
       "reach は直接置ける、arrive は置けない",
@@ -525,12 +562,12 @@ export const TALKS: Talk[] = [
       "前置詞"
     ],
     "f": [
-      "じゃあ「駅に着いた」は、どう言うんですか？",
-      "意味が同じなら、どっちを使ってもいいんですか？"
+      "では「駅に着いた」は、どう言うのですか？",
+      "意味が同じなら、どちらを使ってもいいのですか？"
     ],
     "hint": "意味が同じでも、動詞によって型が違います。\n・reach は直接置ける動詞（他動詞）：reach Tokyo\n・arrive は直接置けない動詞（自動詞）なので、前置詞でつなぐ\n　arrive in Tokyo（広い場所）／arrive at the station（地点）",
     "mistake": {
-      "t": "わかった！じゃあ「駅に着いた」は I reached at the station. ですね！",
+      "t": "では「駅に着いた」は I reached at the station. で、問題ありませんね？",
       "fix": "I reached the station.（reach は直接置ける。arrive なら arrive at the station）",
       "kw": [
         "reached the station",
@@ -553,7 +590,7 @@ export const TALKS: Talk[] = [
     "topic": "The door opened.",
     "video": "JITA",
     "q": [
-      "The door opened. って、ドアが開けたんですか？ ドアに手はないのに…"
+      "先生、事件！The door opened. って、ドアが開けたの！？ドアに手ないよ！？こわい！"
     ],
     "key": [
       "後ろに名詞がないと「開く」で、あると「開ける」",
@@ -570,18 +607,18 @@ export const TALKS: Talk[] = [
       "ひらいた"
     ],
     "f": [
-      "じゃあ The meeting started. は、どういう意味ですか？",
-      "「開く」と「開ける」は、どうやって見分けるんですか？"
+      "じゃあ The meeting started. は！？会議が何を始めたの！？",
+      "「開く」と「開ける」は、どうやって見分けるの！？"
     ],
     "hint": "open は、両方の使い方ができる動詞です。\n・後ろに名詞を置かないと「開く」（自動詞）\n　The door opened.（ドアが開いた）\n・後ろに名詞を置くと「〜を開ける」（他動詞）\n　I opened the door.（私はドアを開けた）\n\nclose（閉まる／閉める）、start（始まる／始める）も同じです。"
   },
   {
     "ph": 2,
-    "who": "riko",
+    "who": "takumi",
     "topic": "entered into the room",
     "video": "JITA",
     "q": [
-      "「部屋に入った」を I entered into the room. って書いたら×でした。「部屋の中に」なのに、なんで into がダメなんですか？"
+      "先生、「部屋に入った」を I entered into the room. と書いたら×でした。into まで付けた、この丁寧さがですよ？"
     ],
     "key": [
       "enter は後ろに名詞を直接置ける",
@@ -597,12 +634,12 @@ export const TALKS: Talk[] = [
       "必要ない"
     ],
     "f": [
-      "じゃあ「学校に入った」は、どう言うんですか？",
-      "「に」が付くのに、なんで前置詞が要らないんですか？"
+      "では「学校に入った」は、どう言うのですか？華麗に入りたいのです。",
+      "「に」が付くのに、なぜ前置詞が要らないのです？"
     ],
     "hint": "enter は、後ろに名詞を直接置ける動詞（他動詞）です。\nI entered the room.\n\n「〜に入る」の「に」につられて into を付けたくなりますが、要りません。\napproach（〜に近づく）も同じで、approach the station と言います（× approach to）。",
     "mistake": {
-      "t": "わかった！じゃあ「台風が日本に近づいている」は The typhoon is approaching to Japan. ですね！",
+      "t": "理解しました。「台風が日本に近づいている」は The typhoon is approaching to Japan. ですね。気象予報士になれそうです。",
       "fix": "The typhoon is approaching Japan.（approach も直接置ける）",
       "kw": [
         "approaching japan",
@@ -621,11 +658,11 @@ export const TALKS: Talk[] = [
   },
   {
     "ph": 2,
-    "who": "takumi",
+    "who": "satoru",
     "topic": "rise と raise",
     "video": "JITA",
     "q": [
-      "rise と raise って、どっちも「上がる」ですよね？ 何が違うんですか？"
+      "先生、rise と raise は、どちらも「上がる」と覚えました。同じ意味の単語が2つ、本当に必要ですか？"
     ],
     "key": [
       "rise は「上がる」で、後ろに名詞を置かない",
@@ -641,12 +678,12 @@ export const TALKS: Talk[] = [
       "目的語"
     ],
     "f": [
-      "じゃあ「質問がある人は手を上げて」の「上げて」は、どっちですか？",
-      "rise の過去形は何ですか？"
+      "では「質問がある人は手を上げて」の「上げて」は、どちらですか？",
+      "rise の過去形は何ですか？確認させてください。"
     ],
     "hint": "形が似ていますが、型が違うペアです。\n・rise＝「上がる」（自動詞、後ろに名詞を置かない）\n　The sun rises.（太陽が昇る）\n・raise＝「〜を上げる」（他動詞、後ろに名詞を置く）\n　Raise your hand.（手を上げて）\n\n過去形は rise → rose、raise → raised。",
     "mistake": {
-      "t": "わかった！じゃあ「物価が上がった」は Prices raised. ですね！",
+      "t": "では「物価が上がった」は Prices raised. ですね。",
       "fix": "Prices rose.（「上がる」は rise。過去形は rose）",
       "kw": [
         "rose",
@@ -661,11 +698,11 @@ export const TALKS: Talk[] = [
   },
   {
     "ph": 2,
-    "who": "haru",
+    "who": "mio",
     "topic": "I go to home.",
     "video": "JITA",
     "q": [
-      "I go to home. って書いたら×でした。go は to が要るって習ったのに！"
+      "ねえ先生、一緒に帰ろうって英語で言いたくて、まず I go to home. って書いたら×だったの。go は to が要るんじゃないの？"
     ],
     "key": [
       "home は「家へ」という意味で、「へ」がもう入っている",
@@ -682,12 +719,12 @@ export const TALKS: Talk[] = [
       "go home"
     ],
     "f": [
-      "じゃあ「そこへ行く」は、どう言うんですか？",
-      "school と home は、何が違うんですか？"
+      "じゃあ「そこへ行く」はどう言うの？先生と行きたい場所があるの。",
+      "school と home は、何が違うの？"
     ],
     "hint": "go が to でつなぐ動詞なのは、その通りです（go to school）。\nでも home は、ここでは「家へ」という意味の付け足しの言葉で、「へ」の意味がもう入っています。だから to は要りません。\nI go home.\n\nthere（そこへ）、abroad（外国へ）も同じです：go there／go abroad。",
     "mistake": {
-      "t": "わかった！じゃあ「学校へ行く」も I go school. でいいんですね！",
+      "t": "わかった！じゃあ「学校へ行く」も I go school. でいいんだね。明日は一緒に行く？",
       "fix": "I go to school.（school は名詞なので to が要る）",
       "kw": [
         "go to school",
@@ -708,7 +745,7 @@ export const TALKS: Talk[] = [
     "topic": "discussed about",
     "video": "JITA",
     "q": [
-      "「その問題について話し合った」を We discussed about the problem. って書いたら×でした。「について」なのに、なんで about がダメなんですか？"
+      "先生まって。「その問題について話し合った」を We discussed about the problem. って書いたら×なんだけど。「について」どこ行ったの？"
     ],
     "key": [
       "discuss は「〜について話し合う」で、直接置ける",
@@ -725,12 +762,12 @@ export const TALKS: Talk[] = [
       "入って"
     ],
     "f": [
-      "じゃあ「将来について話し合おう」は、どう言うんですか？",
-      "talk about は○なのに、discuss about はダメなんですか？"
+      "じゃあ「将来について話し合おう」はどう言うの？まじめか。",
+      "talk about は○なのに、discuss about はダメなの？なんで？"
     ],
     "hint": "discuss は、「〜について話し合う」という意味まで1語に入っている動詞（他動詞）です。だから about は要りません。\nWe discussed the problem.\n\n反対に、listen（聞く）は直接置けない動詞なので、listen to the story と言います。",
     "mistake": {
-      "t": "わかった！じゃあ「その話を聞いた」は I listened the story. ですね！ 前置詞は要らないんですよね？",
+      "t": "わかった！じゃあ「その話を聞いた」は I listened the story. っしょ！前置詞いらないやつね！",
       "fix": "I listened to the story.（listen は直接置けない）",
       "kw": [
         "listened to",
@@ -747,11 +784,11 @@ export const TALKS: Talk[] = [
   },
   {
     "ph": 2,
-    "who": "takumi",
+    "who": "mio",
     "topic": "explain me",
     "video": "JITA",
     "q": [
-      "Please explain me this word. って書いたら×でした。teach me English は○なのに、なんでですか？"
+      "ねえ先生、Please explain me this word. って書いたら×だった。teach me English は○なのに。放課後、ゆっくり教えてくれる？"
     ],
     "key": [
       "explain は「人に・物を」の2つを並べられない",
@@ -769,12 +806,12 @@ export const TALKS: Talk[] = [
       "取れない"
     ],
     "f": [
-      "じゃあ「その理由を私に説明して」は、どう言うんですか？",
-      "tell は2つ並べていいんですか？"
+      "じゃあ「その理由を私に説明して」はどう言うの？",
+      "tell は2つ並べていいの？先生に聞いてもらいたい話もあるんだけど。"
     ],
     "hint": "teach・give・tell は、後ろに「人に・物を」の2つを並べられる動詞です（フェーズ1の S V O O）。\nでも explain は2つ並べられません。「人に」は to でつなぎます。\nPlease explain this word to me.\n\nsay も同じで、say it to me と言います（× say me）。",
     "mistake": {
-      "t": "わかった！じゃあ「その理由を私に言って」は Say me the reason. ですね！",
+      "t": "わかった！じゃあ「その理由を私に言って」は Say me the reason. だね。先生が私を誘わない理由も言って？",
       "fix": "Tell me the reason. または Say the reason to me.（say は2つ並べられない、tell は並べられる）",
       "kw": [
         "tell me",
@@ -784,12 +821,11 @@ export const TALKS: Talk[] = [
   },
   {
     "ph": 2,
-    "who": "haru",
+    "who": "takumi",
     "topic": "結局どう見分けるの？",
     "video": "JITA",
     "q": [
-      "先生、wait は for が要って、marry は with が要らなくて…。",
-      "結局、どうやって見分けて覚えればいいんですか？"
+      "先生、wait は for が要り、marry は with が要らない。この僕の頭脳をもってしても、覚えきれません。結局どう見分けるんですか？"
     ],
     "key": [
       "「後ろに名詞を直接置けるか」で見分ける（日本語の助詞では判断できない）",
@@ -804,19 +840,18 @@ export const TALKS: Talk[] = [
       "後ろの言葉と"
     ],
     "f": [
-      "日本語の「〜を」が付いていれば、直接置ける動詞なんですか？",
-      "じゃあ、新しい動詞はどうやって覚えればいいんですか？"
+      "日本語の「〜を」が付いていれば、直接置ける動詞なのですか？",
+      "では、新しい動詞は、どうやって覚えればいいのです？僕の記憶力を生かしたい。"
     ],
     "hint": "見分けるポイントは1つ、「後ろに名詞を直接置けるか」です。\n日本語の「〜を」「〜に」「〜と」「〜について」では判断できません（marry は「〜と」なのに直接、wait は「〜を」なのに for）。\n\n覚え方は、動詞1語ではなく、後ろの言葉とセットで覚えること。\nwait for／listen to／arrive at／discuss 〜／marry 〜\n\n迷ったら、辞書の「自」「他」のマークで確かめられます。"
   },
   {
     "ph": 3,
-    "who": "haru",
+    "who": "riko",
     "topic": "I'm looking for my key.",
     "video": "GUN",
     "q": [
-      "友達が I'm looking for my key. って言いながら、カバンの中をガサガサしてました。",
-      "look は「見る」で、for は「〜のほう」だから…「鍵のほうを見てる」？"
+      "まって先生。友達が I'm looking for my key. って言いながらカバンあさってたんだけど。look は「見る」でしょ？鍵のほう見てるだけとか、一生見つからなくない？"
     ],
     "key": [
       "look for は「〜を探す」という意味",
@@ -834,19 +869,18 @@ export const TALKS: Talk[] = [
       "群動詞"
     ],
     "f": [
-      "じゃあ look at と look for は、何が違うんですか？",
-      "for の意味から考えちゃダメなんですか？"
+      "じゃあ look at と look for は何が違うの？どっちも見てんじゃん。",
+      "for の意味から考えちゃダメなの？"
     ],
     "hint": "look for は、「〜を探す」という意味の、別の1語です。look と for の意味をつなげて考えても、「探す」にはたどり着きません。\n\n日本語でも「見る」と「つける」で「見つける」になりますが、「つける」の意味から「見つける」は考えませんよね。それと同じです。\nこのように、動詞＋小さな言葉で別の1語になるまとまりを、群動詞と言います。\n\nまた、look は1語では後ろに名詞を直接置けない動詞なので、I'm looking my key. とは言えません。でも for と合体した look for は、後ろに my key を置けるようになります。"
   },
   {
     "ph": 3,
-    "who": "riko",
+    "who": "haru",
     "topic": "I ran into my friend.",
     "video": "GUN",
     "q": [
-      "「駅で I ran into my friend.」って英文がありました。",
-      "run は「走る」で into は「〜の中へ」だから…。友達に走って突っ込んだんですか！？"
+      "先生、事件！「駅で I ran into my friend.」って英文があった！友達に走って突っ込んだの！？友達だいじょうぶ！？"
     ],
     "key": [
       "run into は「偶然会う」という意味",
@@ -858,12 +892,12 @@ export const TALKS: Talk[] = [
       "ばったり"
     ],
     "f": [
-      "じゃあ「スーパーで先生に偶然会った」は、どう言うんですか？",
-      "なんで「走る」が「会う」になるんですか？"
+      "じゃあ「スーパーで先生に偶然会った」はどう言うの！？気まずいやつ！",
+      "なんで「走る」が「会う」になるの！？"
     ],
     "hint": "run into は、「〜に偶然会う」という意味の、別の1語です。\nrun と into の意味から組み立てると、「走って突っ込む」になってしまいますね。群動詞は、部品に分けずに、まとまりのまま覚えます。\nI ran into my friend at the station.＝駅で友達に偶然会った",
     "mistake": {
-      "t": "わかった！じゃあ「昨日、偶然ケンに会った」は、走って会いに行くわけじゃないから I met into Ken yesterday. ですね！",
+      "t": "わかった！じゃあ「昨日、偶然ケンに会った」は、突っ込んでないから I met into Ken yesterday. だ！",
       "fix": "I ran into Ken yesterday.（run into で1語。met にはしない）",
       "kw": [
         "ran into",
@@ -877,7 +911,7 @@ export const TALKS: Talk[] = [
     "topic": "Pick up it.",
     "video": "GUN",
     "q": [
-      "落ちたペンを指して「それ、拾って」を Pick up it. って書いたら×でした。Pick up the pen. は○なのに、なんでですか？"
+      "先生、落ちたペンを指して、華麗に Pick up it. と書いたら×でした。Pick up the pen. は○なのに、なぜです？"
     ],
     "key": [
       "it は pick と up の間にはさむ（Pick it up.）",
@@ -891,12 +925,12 @@ export const TALKS: Talk[] = [
       "pick it up"
     ],
     "f": [
-      "じゃあ Pick the pen up. は、合っていますか？",
+      "では Pick the pen up. は、合っていますか？この言い方も気品があります。",
       "them のときは、どうなりますか？"
     ],
     "hint": "pick up（拾う）のような、up・off・on で終わる群動詞は、名詞なら2通りの順番で言えます。\npick up the pen／pick the pen up\n\nでも it・them・me のような短い言葉は、必ず間にはさみます。\nPick it up.（× Pick up it.）\n\nturn off（消す）も同じで、Turn it off.（それを消して）と言います。",
     "mistake": {
-      "t": "わかった！じゃあ「それを消して」は Turn off it. ですね！",
+      "t": "理解しました。「それを消して」は Turn off it. ですね。僕の輝きは消せませんが。",
       "fix": "Turn it off.（it は turn と off の間にはさむ）",
       "kw": [
         "turn it off"
@@ -909,8 +943,7 @@ export const TALKS: Talk[] = [
     "topic": "I gave up.",
     "video": "GUN",
     "q": [
-      "テストの問題が難しくて、友達が I gave up. って言いました。",
-      "give は「あげる」で up は「上」だから…。上にあげたんですか？"
+      "先生！テストが難しくて、友達が I gave up. って言ってた！give は「あげる」で up は「上」だから、何を上にあげたの！？テスト！？"
     ],
     "key": [
       "give up は「あきらめる」という意味",
@@ -921,18 +954,18 @@ export const TALKS: Talk[] = [
       "諦め"
     ],
     "f": [
-      "じゃあ「夢をあきらめないで」は、どう言うんですか？",
-      "up が「上」じゃないなら、何なんですか？"
+      "じゃあ「夢をあきらめないで」はどう言うの！？急に熱いやつ！",
+      "up が「上」じゃないなら、何なの！？"
     ],
     "hint": "give up は、「あきらめる」という意味の、別の1語です。give と up をつなげて「上にあげる」と考えても、意味は出てきません。\nI gave up.＝もうあきらめた\n\n後ろに名詞を置くと「〜をあきらめる」です。\nI gave up the plan.（その計画をあきらめた）"
   },
   {
     "ph": 3,
-    "who": "riko",
+    "who": "mio",
     "topic": "I grew up Tokyo.",
     "video": "GUN",
     "q": [
-      "「私は東京で育った」を I grew up Tokyo. って書いたら×でした。群動詞って、後ろに名詞を置けるんじゃないんですか？"
+      "ねえ先生、「私は東京で育った」を I grew up Tokyo. って書いたら×だった。群動詞って後ろに名詞を置けるんじゃないの？ドヤ顔で自己紹介しちゃったんだけど。"
     ],
     "key": [
       "grow up は後ろに名詞を置けない",
@@ -946,12 +979,12 @@ export const TALKS: Talk[] = [
       "inでつな"
     ],
     "f": [
-      "じゃあ「大阪で育った」は、どう言うんですか？",
-      "群動詞なら全部、名詞を置けるんじゃないんですか？"
+      "じゃあ「大阪で育った」はどう言うの？先生の好きな町も知りたいな。",
+      "群動詞なら全部、名詞を置けるんじゃないの？"
     ],
     "hint": "群動詞にも、後ろに名詞を置けるものと置けないものがあります。\nlook for は置けますが（look for my key）、grow up（育つ）は置けません。だから、場所は in でつなぎます。\nI grew up in Tokyo.\n\nget up（起きる）、show up（現れる）も置けない仲間です。\nI get up at six.／He showed up at the party.\n\n自動詞と他動詞と同じで、群動詞ごとに決まっています。",
     "mistake": {
-      "t": "わかった！じゃあ「彼はパーティーに現れなかった」は He didn't show up the party. ですね！",
+      "t": "わかった！じゃあ「彼はパーティーに現れなかった」は He didn't show up the party. だね。先生は来てくれるよね？",
       "fix": "He didn't show up at the party.（show up も後ろに名詞を置けないので at でつなぐ）",
       "kw": [
         "up at",
@@ -961,11 +994,11 @@ export const TALKS: Talk[] = [
   },
   {
     "ph": 3,
-    "who": "takumi",
+    "who": "satoru",
     "topic": "Look it for.",
     "video": "GUN",
     "q": [
-      "pick it up は it を間にはさむって習ったので、「それを探して」を Look it for. って書いたら×でした。なんでですか？"
+      "先生、pick it up は it を間にはさむと習いました。なら Look it for. で正しいはずです。なぜ×なんですか？"
     ],
     "key": [
       "for は後ろに名詞が必要な言葉（前置詞）なので、名詞のすぐ前に置く（Look for it.）",
@@ -978,12 +1011,12 @@ export const TALKS: Talk[] = [
       "離れ"
     ],
     "f": [
-      "じゃあ「それを見て」は、どう言うんですか？",
-      "どの言葉なら、間にはさめるんですか？"
+      "では「それを見て」は、どう言うのですか？",
+      "どの言葉なら、間にはさめるのですか？見分ける根拠を知りたいです。"
     ],
     "hint": "小さな言葉には2種類あります。\n\nfor・at・to・into は前置詞といい、字のとおり「名詞の前に置く言葉」です。後ろに名詞がいて、はじめて意味が決まるので、名詞と離れません。\nLook for it.（それを探して）／Listen to it.（それを聞いて）／I ran into him.（彼に偶然会った）\nLook for. で止めると「何を？」となりますね。\n\nいっぽう up・off・on は、文の最後に1人で立てる言葉で、副詞と呼びます。\nPick it up.／Stand up.／I gave up.\n1人で立てるので、it を間にはさめます。\n\n見分け方は、最後に1人で立てるか、後ろに名詞が必要か、です。",
     "mistake": {
-      "t": "わかった！じゃあ「それを聞いて」は Listen it to. ですね！",
+      "t": "では「それを聞いて」は Listen it to. になりますね。",
       "fix": "Listen to it.（to は前置詞なので、名詞のすぐ前に置く）",
       "kw": [
         "listen to it"
@@ -992,12 +1025,11 @@ export const TALKS: Talk[] = [
   },
   {
     "ph": 3,
-    "who": "haru",
+    "who": "satoru",
     "topic": "listen to music の to",
     "video": "GUN",
     "q": [
-      "listen to music の to music は「付け足し」って習ったのに、listen to で1つの動詞だって言う人もいます。",
-      "どっちが正しいんですか？"
+      "先生、listen to music の to music は「付け足し」と習いました。でも listen to で1つの動詞だという人もいます。どちらが正しいんですか？"
     ],
     "key": [
       "どちらの見方でもよい",
@@ -1013,8 +1045,8 @@ export const TALKS: Talk[] = [
       "どちらの見方"
     ],
     "f": [
-      "じゃあ、私はどっちで覚えればいいですか？",
-      "listen music じゃダメなのは、変わらないんですか？"
+      "では、私はどちらで覚えればいいですか？",
+      "listen music がダメなのは、どちらの考え方でも変わりませんか？"
     ],
     "hint": "どちらの見方でも大丈夫です。\n①listen は後ろに名詞を置けない動詞で、to music は付け足し\n②listen to で、後ろに名詞を置ける1つの群動詞で、music が「何を」にあたる\n\ngo to school も同じで、go＋付け足しと見ても、go to を1つの動詞と見てもかまいません。好きなほうで考えましょう。\n\n大事なのは、listen music とは言わず、to が要ることです。"
   },
@@ -1024,8 +1056,7 @@ export const TALKS: Talk[] = [
     "topic": "put on と wear",
     "video": "GUN",
     "q": [
-      "put on も wear も「着る」ですよね？",
-      "「彼はいつもメガネをかけている」って、どっちを使えばいいんですか？"
+      "まって先生。put on も wear も「着る」だよね？「彼はいつもメガネをかけている」って、どっち使うのが正解？"
     ],
     "key": [
       "put on は「身につける動作」で、wear は「身につけている状態」",
@@ -1038,12 +1069,12 @@ export const TALKS: Talk[] = [
       "身につけている"
     ],
     "f": [
-      "じゃあ「急いでコートを着た」は、どっちですか？",
-      "2つは何が違うんですか？"
+      "じゃあ「急いでコートを着た」はどっち？遅刻しそうなとき。",
+      "てか2つって、結局何が違うの？"
     ],
     "hint": "put on は「身につける動作」で、wear は「身につけている状態」です。\nI put on my coat.＝（今）コートを着た（着る動き）\nHe always wears glasses.＝彼はいつもメガネをかけている（かけている状態）\n\n「いつも」のように、状態を言うときは wear です。",
     "mistake": {
-      "t": "わかった！じゃあ「彼女はいつも赤い靴をはいている」は She always puts on red shoes. ですね！",
+      "t": "わかった！じゃあ「彼女はいつも赤い靴をはいている」は She always puts on red shoes. じゃん！",
       "fix": "She always wears red shoes.（はいている状態なので wear）",
       "kw": [
         "wears",
@@ -1057,8 +1088,7 @@ export const TALKS: Talk[] = [
     "topic": "We put off the meeting.",
     "video": "GUN",
     "q": [
-      "会社のメールに We put off the meeting. ってありました。",
-      "put は「置く」で off は「離れて」だから…。会議を置いて、どこかへ行ったんですか？"
+      "先生、部活の連絡に We put off the meeting. とありました。put は「置く」off は「離れて」ミーティングを置き去りにして、帰ったのですか？"
     ],
     "key": [
       "put off は「延期する」という意味",
@@ -1070,12 +1100,12 @@ export const TALKS: Talk[] = [
       "のばし"
     ],
     "f": [
-      "じゃあ「旅行を延期した」は、どう言うんですか？",
-      "「それを延期しよう」は、どう言うんですか？"
+      "では「旅行を延期した」は、どう言うのですか？僕の海外撮影の話ではありません。",
+      "「それを延期しよう」は、どう言うのです？"
     ],
     "hint": "put off は、「〜を延期する」という意味の、別の1語です。\nWe put off the meeting.＝会議を延期した\n\noff で終わる群動詞なので、it のときは間にはさみます。\nLet's put it off.（それを延期しよう）",
     "mistake": {
-      "t": "わかった！じゃあ「それを来週に延期しよう」は Let's put off it until next week. ですね！",
+      "t": "なるほど。「それを来週に延期しよう」は Let's put off it until next week. ですね。さすが僕、予定管理も完璧です。",
       "fix": "Let's put it off until next week.（it は put と off の間にはさむ）",
       "kw": [
         "put it off"
@@ -1084,12 +1114,11 @@ export const TALKS: Talk[] = [
   },
   {
     "ph": 3,
-    "who": "haru",
+    "who": "mio",
     "topic": "全部覚えないとダメ？",
     "video": "GUN",
     "q": [
-      "先生、look for に run into に give up…。",
-      "こういうの、全部先に覚えないとダメなんですか？"
+      "ねえ先生、look for に run into に give up。こういうの、全部先に覚えないとダメ？ひとりだと続かないから、一緒に覚えてくれる？"
     ],
     "key": [
       "全部を先に覚えなくてよい。使いたいときに調べて、そのつど自分のものにする",
@@ -1103,8 +1132,8 @@ export const TALKS: Talk[] = [
       "都度"
     ],
     "f": [
-      "じゃあ、知らない群動詞に出会ったら、どうすればいいですか？",
-      "例文で覚えると、何がいいんですか？"
+      "じゃあ、知らない群動詞に出会ったらどうすればいい？先生に聞いてもいい？",
+      "例文で覚えると、何がいいの？"
     ],
     "hint": "群動詞は、とても種類が多いので、全部を先に覚えようとしなくて大丈夫です。\n使いたいとき、出会ったときに辞書で調べて、そのつど自分のものにしていきましょう。\n\n覚えるときは、部品の意味から組み立てず、別の1語として、例文ごと覚えます。\n例文で覚えると、後ろに名詞を置けるか（grow up in Tokyo）や、it の位置（pick it up）も一緒に覚えられます。"
   },
@@ -1114,8 +1143,7 @@ export const TALKS: Talk[] = [
     "topic": "I don't can swim.",
     "video": "JODO",
     "q": [
-      "「私は泳げない」を I don't can swim. って書いたら×でした。",
-      "否定は don't って習ったのに、なんでですか？"
+      "先生！「私は泳げない」を I don't can swim. って書いたら×だった！否定は don't って習ったのに！ぼく、英語でも溺れてる！"
     ],
     "key": [
       "can と do は同じ仲間（助動詞）なので、2つ並べない",
@@ -1138,12 +1166,12 @@ export const TALKS: Talk[] = [
       "can に直接"
     ],
     "f": [
-      "じゃあ「私は英語を話せない」は、どう言うんですか？",
-      "なんで don't を使っちゃダメなんですか？"
+      "じゃあ「私は英語を話せない」はどう言うの！？ぼくのことだ！",
+      "なんで don't を使っちゃダメなの！？"
     ],
     "hint": "can と do は、どちらも助動詞という同じ仲間です。助動詞は、動詞の前に置く言葉で、置けるのは1つだけです。\ncan がもう入っているので、do を並べることはできません。否定文は、can に直接 not を付けます。\nI can't swim.（I cannot swim.）\n\nI don't swim.（ふだん泳がない）も、I can't swim.（泳げない）も、助動詞に not を付けるという、同じ作り方です。",
     "mistake": {
-      "t": "わかった！じゃあ「彼は泳げない」は He doesn't can swim. ですね！",
+      "t": "わかった！じゃあ「彼は泳げない」は He doesn't can swim. だ！",
       "fix": "He can't swim.（can があれば doesn't は要らない。can に not を付ける）",
       "kw": [
         "can't swim",
@@ -1165,12 +1193,11 @@ export const TALKS: Talk[] = [
   },
   {
     "ph": 4,
-    "who": "riko",
+    "who": "takumi",
     "topic": "Can you swim?",
     "video": "JODO",
     "q": [
-      "「泳ぎますか？」は Do you swim? なのに、「泳げますか？」は Can you swim? ですよね。",
-      "なんで can のときは Do を使わないんですか？"
+      "先生、「泳ぎますか？」は Do you swim? なのに、「泳げますか？」は Can you swim? です。can には Do が付かないのですか？泳ぎも得意な僕に、教えてください。"
     ],
     "key": [
       "疑問文は、助動詞を前に出す（Can you swim?）",
@@ -1197,19 +1224,18 @@ export const TALKS: Talk[] = [
       "doは不要"
     ],
     "f": [
-      "じゃあ「ピアノを弾けますか？」は、どう言うんですか？",
-      "Do you can swim? じゃダメなんですか？"
+      "では「ピアノを弾けますか？」は、どう言うのですか？もちろん僕は弾けますけど✨",
+      "Do you can swim? ではいけないのですか？"
     ],
     "hint": "疑問文は、助動詞を前に出すだけで作れます。can も do も同じ助動詞の仲間なので、作り方は同じです。\nYou can swim. → Can you swim?\n\nDo you swim? も、do を前に出した形です。\ncan がもう前に出ているので、do を足す必要はありません。助動詞は1つの文に1つだけなので、Do you can swim? とは言いません。"
   },
   {
     "ph": 4,
-    "who": "takumi",
+    "who": "riko",
     "topic": "I like music. の否定",
     "video": "JODO",
     "q": [
-      "I like music. を否定にしたら I don't like music. でした。",
-      "元の文に do なんてなかったのに、急に出てきた don't は、どこから来たんですか？"
+      "まって先生。I like music. を否定にしたら I don't like music. だったんだけど。元の文に do なんていなかったじゃん。don't どこから湧いたの？"
     ],
     "key": [
       "I like music. には do が隠れている",
@@ -1229,12 +1255,12 @@ export const TALKS: Talk[] = [
       "（do）"
     ],
     "f": [
-      "じゃあ「私はコーヒーを飲まない」は、どう言うんですか？",
-      "do は、もともとどこにあったんですか？"
+      "じゃあ「私はコーヒーを飲まない」はどう言うの？うち甘党だし。",
+      "do って、もともとどこにいたの？"
     ],
     "hint": "実は I like music. にも、do が隠れています。\nI (do) like music.\n\nふつうの文では、do は表に出てきません。でも、否定文や疑問文では、隠れていた do が顔を出します。\nI don't like music.／Do you like music?\n\nI can't swim. と同じで、助動詞に not が付いているだけです。",
     "mistake": {
-      "t": "わかった！じゃあ「私は犬が好きじゃない」は I not like dogs. ですね！",
+      "t": "わかった！じゃあ「私は犬が好きじゃない」は I not like dogs. っしょ！",
       "fix": "I don't like dogs.（隠れていた do を出して、not を付ける）",
       "kw": [
         "don't like dogs",
@@ -1260,8 +1286,7 @@ export const TALKS: Talk[] = [
     "topic": "He can swims.",
     "video": "JODO",
     "q": [
-      "「彼は泳げる」を He can swims. って書いたら×でした。",
-      "主語が he のときは動詞に s を付けるって聞いたのに、なんでですか？"
+      "先生！「彼は泳げる」を He can swims. って書いたら×！he のときは s を付けるって聞いたから、ちゃんと付けたのに！えらいのに！"
     ],
     "key": [
       "助動詞のあとの動詞は、元の形（He can swim.）",
@@ -1287,12 +1312,12 @@ export const TALKS: Talk[] = [
       "swimのまま"
     ],
     "f": [
-      "じゃあ「彼女は上手に歌える」は、どう言うんですか？",
-      "Does he swim? の swim に s がないのも、同じですか？"
+      "じゃあ「彼女は上手に歌える」はどう言うの！？s は！？付けたい！",
+      "Does he swim? の swim に s がないのも、同じやつ！？"
     ],
     "hint": "助動詞のあとの動詞は、いつも元の形です。\nHe can swim.\n主語が he でも she でも、can のあとの動詞に s は付きません。\n\nDoes he swim? の swim に s がないのも、同じ理由です。does という助動詞のあとなので、元の形になります。",
     "mistake": {
-      "t": "わかった！じゃあ「彼は明日来るよ」は He will comes tomorrow. ですね！",
+      "t": "わかった！じゃあ「彼は明日来るよ」は He will comes tomorrow. だ！",
       "fix": "He will come tomorrow.（will も助動詞なので、後ろの動詞は元の形）",
       "kw": [
         "will come tomorrow",
@@ -1315,12 +1340,11 @@ export const TALKS: Talk[] = [
   },
   {
     "ph": 4,
-    "who": "riko",
+    "who": "satoru",
     "topic": "Does he like music?",
     "video": "JODO",
     "q": [
-      "He likes music. を疑問文にしたら Does he like music? で、likes の s が消えていました。",
-      "s はどこへ行っちゃったんですか？"
+      "先生、He likes music. を疑問文にすると Does he like music? で、likes の s が消えます。消えた s は、どこへ行ったんですか？"
     ],
     "key": [
       "likes の s は、隠れている does の印",
@@ -1348,12 +1372,12 @@ export const TALKS: Talk[] = [
       "原形"
     ],
     "f": [
-      "じゃあ「彼女はテニスをしますか？」は、どう言うんですか？",
+      "では「彼女はテニスをしますか？」は、どう言うのですか？",
       "Does he likes music? にならないのは、なぜですか？"
     ],
     "hint": "主語が he・she・it のとき、隠れている do は does になります。\nHe (does) like music.\n\nふつうの文では does が隠れているので、その印として、動詞に s が付きます。\nHe likes music.\n\n疑問文や否定文で does が顔を出すと、s は does のほうへ移るので、動詞は元の形に戻ります。\nDoes he like music?／He doesn't like music.",
     "mistake": {
-      "t": "わかった！じゃあ「彼女は犬が好きじゃない」は She doesn't likes dogs. ですね！",
+      "t": "では「彼女は犬が好きじゃない」は She doesn't likes dogs. ですね。s は残るはずです。",
       "fix": "She doesn't like dogs.（s は doesn't に移っているので、動詞は元の形）",
       "kw": [
         "doesn't like dogs",
@@ -1380,12 +1404,11 @@ export const TALKS: Talk[] = [
   },
   {
     "ph": 4,
-    "who": "takumi",
+    "who": "riko",
     "topic": "Do you like music? の Do",
     "video": "JODO",
     "q": [
-      "Do you like music? の Do って、「する」ですよね？",
-      "でも、音楽が好きかを聞いているだけで、何もしていないのに…"
+      "まって先生。do って「する」って意味でしょ？じゃあ Do you like music? は「音楽が好きをする？」ってこと？日本語こわれてない？"
     ],
     "key": [
       "疑問文の Do は「する」ではなく、隠れていた助動詞の do が前に出ただけ",
@@ -1410,12 +1433,12 @@ export const TALKS: Talk[] = [
       "同じ作り方"
     ],
     "f": [
-      "じゃあ Do you play tennis? の Do も同じですか？",
-      "なんで can のときは Do を付けないんですか？"
+      "じゃあ Do you play tennis? の Do も同じ？",
+      "なんで can のときは Do を付けないの？"
     ],
     "hint": "この Do は「する」という意味ではありません。I like music. に隠れていた助動詞の do が、疑問文にするために前に出ただけです。だから、Do 自体は意味を足しません。\n\nCan you swim? の can が前に出るのと、同じ作り方です。\n\n「する」の do は、I do my homework.（宿題をする）のように、動詞の場所にいるときです。",
     "mistake": {
-      "t": "わかった！じゃあ「あなたは泳げますか？」は、疑問文だから Do を付けて Do you can swim? ですね！",
+      "t": "わかった！じゃあ「あなたは泳げますか？」は疑問文だから Do you can swim? ね！",
       "fix": "Can you swim?（can も do と同じ助動詞なので、2つ並べない。can を前に出す）",
       "kw": [
         "can you swim",
@@ -1440,12 +1463,11 @@ export const TALKS: Talk[] = [
   },
   {
     "ph": 4,
-    "who": "haru",
+    "who": "mio",
     "topic": "You should study more.",
     "video": "JODO",
     "q": [
-      "先生に You should study more. って言われました。",
-      "これって「もっと勉強しろ！」って命令ですか？ ちょっとこわいです…"
+      "ねえ先生、別の先生に You should study more. って言われた。「もっと勉強しろ！」って命令？こわいから、先生が一緒に勉強して？"
     ],
     "key": [
       "should は「〜したほうがいい」というすすめ",
@@ -1465,19 +1487,18 @@ export const TALKS: Talk[] = [
       "動詞から始"
     ],
     "f": [
-      "じゃあ「早く寝たほうがいいよ」は、どう言うんですか？",
-      "命令とは、どう違うんですか？"
+      "じゃあ「早く寝たほうがいいよ」はどう言うの？先生に言ってあげたいの。",
+      "命令とは、どう違うの？"
     ],
     "hint": "should は「〜したほうがいい」くらいの、すすめる言葉です。命令ではありません。\nYou should study more.＝もっと勉強したほうがいいよ\n\n命令なら、Study more.（もっと勉強しなさい）のように、動詞から始めます。\n\nshould も助動詞なので、後ろの動詞は元の形です。"
   },
   {
     "ph": 4,
-    "who": "riko",
+    "who": "mio",
     "topic": "Will you…? と Shall we…?",
     "video": "JODO",
     "q": [
-      "Will you help me? と Shall we dance? って、どっちも「〜しませんか？」みたいな感じですよね？",
-      "違いがわかりません。"
+      "ねえ先生、Will you help me? と Shall we dance? って、どっちも「〜しませんか？」だよね？文化祭で誘うとき、どっちを使えばいい？"
     ],
     "key": [
       "Will you 〜? は「〜してくれる？」（お願い）",
@@ -1498,50 +1519,73 @@ export const TALKS: Talk[] = [
       "いっしょに"
     ],
     "f": [
-      "じゃあ「窓を開けてくれる？」は、どう言うんですか？",
-      "作り方は、Can you swim? と同じですか？"
+      "じゃあ「窓を開けてくれる？」はどう言うの？",
+      "作り方は、Can you swim? と同じ？"
     ],
     "hint": "Will you 〜? は「〜してくれる？」と、相手にお願いする言い方です。\nWill you help me?＝手伝ってくれる？\n\nShall we 〜? は「（一緒に）〜しようか？」と、さそう言い方です。\nShall we dance?＝踊りましょうか？\n\n主語を見ると分かります。you はあなたがすること、we は私たちですることです。\nどちらも、助動詞（will・shall）を前に出すだけの、同じ作り方です。"
   },
   {
     "ph": 4,
     "who": "takumi",
-    "topic": "It may rain.／He must be tired.",
+    "topic": "It may rain.",
     "video": "JODO",
     "q": [
-      "天気予報で It may rain. って言っていて、友達は He must be tired. って言っていました。",
-      "may は「〜してもいい」で、must は「〜しなければならない」ですよね？ 雨が降ってもいい？ 彼は疲れなければならない？"
+      "先生、天気予報で It may rain. と聞きました。may は「〜してもいい」ですよね？つまり、雨に降る許可が出たのですか？この僕の許可もなく？"
     ],
     "key": [
-      "may には「〜かもしれない」の意味がある（It may rain.）",
-      "must には「〜に違いない」の意味がある（He must be tired.）"
+      "may には「〜かもしれない」の意味がある",
+      "It may rain. は「雨が降るかもしれない」という意味"
     ],
     "kw": [
       "かもしれな",
-      "違いな",
-      "ちがいな",
-      "に決まって",
+      "可能性",
       "もう1つの意味",
       "もう一つの意味",
       "別の意味",
-      "推量",
-      "確かさ",
-      "確信"
+      "推量"
     ],
     "f": [
-      "じゃあ「彼は家にいるかもしれない」は、どう言うんですか？",
-      "どっちの意味か、どうやって見分けるんですか？"
+      "では「彼は家にいるかもしれない」は、どう言うのですか？",
+      "may がどちらの意味か、どう見分けるのです？"
     ],
-    "hint": "may と must には、もう1つの意味があります。\nmay は「〜かもしれない」で、must は「〜に違いない」という意味です。\nIt may rain.＝雨が降るかもしれない\nHe must be tired.＝彼は疲れているに違いない\n\nどちらも、話す人が「どのくらい確かだと思っているか」という気持ちを足しています。\n「してもいい」「しなければならない」で意味が合わないときは、こちらの意味で考えましょう。"
+    "hint": "may には、2つの意味があります。\n・〜してもいい：You may sit here.（ここに座ってもいいですよ）\n・〜かもしれない：It may rain.（雨が降るかもしれない）\n雨に「降ってもいい」と許可は出せないので、It may rain. は「かもしれない」のほうです。\n「かもしれない」は、話す人が「そこまで確かではない」と思っているときの言い方です。"
   },
   {
     "ph": 4,
     "who": "haru",
+    "topic": "He must be tired.",
+    "video": "JODO",
+    "q": [
+      "先生、大変！友達がぼくを見て He must be tired. って言ってた！must は「〜しなければならない」でしょ！？ぼく、疲れなきゃいけないの！？"
+    ],
+    "key": [
+      "must には「〜に違いない」の意味がある",
+      "He must be tired. は「彼は疲れているに違いない」という意味"
+    ],
+    "kw": [
+      "違いな",
+      "ちがいな",
+      "に決まって",
+      "きっと",
+      "もう1つの意味",
+      "もう一つの意味",
+      "別の意味",
+      "推量",
+      "確信"
+    ],
+    "f": [
+      "じゃあ「あなたは寝なきゃダメ」はどう言うの！？",
+      "must が「〜に違いない」か「しなきゃ」か、どう見分けるの！？"
+    ],
+    "hint": "must には、2つの意味があります。\n・〜しなければならない：You must go now.（もう行かないといけません）\n・〜に違いない：He must be tired.（彼は疲れているに違いない）\nHe must be tired. は、様子を見て「きっとそうだ」と思ったときの言い方です。「疲れなさい」という命令ではありません。\n「しなければならない」で意味が合わないときは、「に違いない」で考えましょう。"
+  },
+  {
+    "ph": 4,
+    "who": "satoru",
     "topic": "結局、助動詞って何？",
     "video": "JODO",
     "q": [
-      "先生、can、will、should、must…。",
-      "結局、助動詞って何なんですか？ do も入るんですか？"
+      "先生、can は「できる」should は「〜したほうがいい」で、意味はバラバラです。なのに、なぜ全部「助動詞」という同じ名前なんですか？do も仲間ですか？"
     ],
     "key": [
       "助動詞は動詞の前に置く言葉で、do も同じ仲間",
@@ -1566,13 +1610,9 @@ export const TALKS: Talk[] = [
       "作り方はみんな"
     ],
     "f": [
-      "じゃあ I do like music. の do は、何ですか？",
-      "can と do は、どこが同じなんですか？"
+      "では I do like music. の do は、何ですか？",
+      "can と do は、どこが同じなのですか？"
     ],
     "hint": "助動詞は、動詞の前に置く言葉です。can（できる）や should（したほうがいい）のように気持ちを足したり、疑問文・否定文を作ったりします。\n\ndo も同じ仲間で、作り方はみんな同じです。\n・疑問文は前に出す：Can you swim?／Do you swim?\n・否定文は not を付ける：I can't swim.／I don't swim.\n・後ろの動詞は元の形\n\nちがうのは、do がふつうの文では隠れていることだけです。\n隠れていた do は、強めたいときにも姿を見せます。\nI do like music.＝本当に音楽が好きなんです"
   }
 ] as Talk[];
-
-export const THANKS = "わかりました、ありがとうございます！";
-export const RETRY = "えっ、どこがちがうんですか？ もう少しくわしく教えてください！";
-export const NUDGE = "先生、ヒントの解説を見てから、もう一度教えてもらえますか？";

@@ -4,6 +4,7 @@ import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { DAILY, OSHIETE_LOCAL_KEY, TRIAL, dayKey } from "@/lib/oshiete/config";
+import { normalizeState } from "@/lib/oshiete/state";
 import { sectionOfPath } from "@/lib/sections";
 
 export type BubbleTalk = { name: string; profile: string; color: string; av: string; q: string };
@@ -19,7 +20,7 @@ function openTalks(count: number, loggedIn: boolean): number[] {
   let s: { done?: Record<string, boolean>; day?: string; dayCount?: number } = {};
   try {
     const raw = localStorage.getItem(OSHIETE_LOCAL_KEY);
-    if (raw) s = JSON.parse(raw);
+    if (raw) s = normalizeState(JSON.parse(raw)) ?? {};
   } catch {}
   const done = s.done ?? {};
   const used = loggedIn
