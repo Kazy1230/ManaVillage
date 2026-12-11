@@ -338,9 +338,9 @@ textarea{min-height:110px;resize:vertical}
 .totop{position:fixed;right:20px;bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:39;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow-m);display:grid;place-items:center;transform:scale(0);transition:transform .3s var(--ease)}
 .totop.show{transform:scale(1)}
 /* おしえて英語の小さなチャット(英語学習のページの右下。src/components/OshieteBubbleClient.tsx)。「ページの先頭へ」の上に置く */
-.ob{position:fixed;right:20px;bottom:calc(80px + env(safe-area-inset-bottom,0px));z-index:40;width:300px;background:var(--surface);border:1px solid #B9C2D2;border-radius:20px;box-shadow:0 16px 40px rgba(20,28,50,.26),0 4px 12px rgba(20,28,50,.14),0 0 0 .5px rgba(20,28,50,.06);padding:10px 12px 12px;animation:obIn .45s var(--ease) both}
+.ob{position:fixed;right:20px;bottom:calc(80px + env(safe-area-inset-bottom,0px));z-index:40;width:300px;background:var(--surface);border:1px solid #B9C2D2;border-radius:20px;box-shadow:0 2px 36px rgba(20,28,50,.24),0 0 12px rgba(20,28,50,.12),0 0 0 .5px rgba(20,28,50,.06);padding:10px 12px 12px;animation:obIn .45s var(--ease) both}
 @keyframes obIn{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}
-.ob-x{position:absolute;top:-10px;left:-10px;width:26px;height:26px;padding:0;margin:0;border-radius:50%;border:1px solid #B9C2D2;background:var(--surface);color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 3px 8px rgba(20,28,50,.22)}
+.ob-x{position:absolute;top:-10px;left:-10px;width:26px;height:26px;padding:0;margin:0;border-radius:50%;border:1px solid #B9C2D2;background:var(--surface);color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 0 8px rgba(20,28,50,.24)}
 .ob-x svg{display:block}
 .ob-turn{transition:opacity .25s var(--ease),transform .25s var(--ease)}
 .ob-turn.out{opacity:0;transform:translateY(4px)}
@@ -363,7 +363,7 @@ textarea{min-height:110px;resize:vertical}
 .ob-in:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
 .ob-send{flex:none;width:36px;height:36px;border-radius:50%;border:0;background:var(--accent);color:#fff;display:grid;place-items:center;cursor:pointer}
 .ob-send:hover{background:var(--accent-dark)}
-.ob-mini{position:fixed;right:16px;bottom:calc(80px + env(safe-area-inset-bottom,0px));z-index:40;padding:3px;border-radius:50%;border:1px solid #B9C2D2;background:var(--surface);box-shadow:0 16px 40px rgba(20,28,50,.26),0 4px 12px rgba(20,28,50,.14),0 0 0 .5px rgba(20,28,50,.06);cursor:pointer;animation:obIn .3s var(--ease) both}
+.ob-mini{position:fixed;right:16px;bottom:calc(80px + env(safe-area-inset-bottom,0px));z-index:40;padding:3px;border-radius:50%;border:1px solid #B9C2D2;background:var(--surface);box-shadow:0 2px 36px rgba(20,28,50,.24),0 0 12px rgba(20,28,50,.12),0 0 0 .5px rgba(20,28,50,.06);cursor:pointer;animation:obIn .3s var(--ease) both}
 .ob-dot{position:absolute;top:2px;right:2px;width:12px;height:12px;border-radius:50%;background:var(--danger);border:2px solid var(--surface)}
 @media (max-width:600px){.ob{right:12px;left:auto;width:min(280px,calc(100vw - 24px));bottom:calc(76px + env(safe-area-inset-bottom,0px))}.ob-mini{right:12px}}
 @media (prefers-reduced-motion:reduce){.ob,.ob-mini{animation:none}.ob-turn{transition:none}}
