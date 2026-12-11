@@ -174,10 +174,10 @@ export default function OshieteApp({ viewer, saved, devTools }: { viewer: { nick
   const go = (patch: Partial<UI>) => setUi((u) => ({ ...u, confirmReset: false, fresh: patch.view === "list" ? u.fresh : false, ...patch }));
 
   // ---------- 判定 ----------
-  async function judge(i: number, stage: "q" | "mistake", text: string, teacher: string[]): Promise<JudgeResponse> {
+  async function judge(i: number, stage: "q" | "mistake", text: string, teacher: string[], conv: { me: boolean; text: string }[]): Promise<JudgeResponse> {
     const t = TALKS[i];
     try {
-      const res = await fetch("/api/oshiete/judge", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ i, stage, text, teacher }) });
+      const res = await fetch("/api/oshiete/judge", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ i, stage, text, teacher, conv }) });
       if (res.ok) return (await res.json()) as JudgeResponse;
     } catch {}
     return { ...keywordJudge(t, stage, text), note: "AIの判定が使えなかったので、言葉で簡易判定しました" };
@@ -191,17 +191,20 @@ export default function OshieteApp({ viewer, saved, devTools }: { viewer: { nick
     setDraft("");
     const stage = S.stage[i] ?? "q";
     const teacher = [...(S.conv[i] ?? []).filter((m) => m.me).map((m) => m.text), text];
+    // 生徒の質問から今の答えまでの会話(AI が生徒の返事を書くのに使う)
+    const conv = [...t.q.map((q) => ({ me: false, text: q })), ...(S.conv[i] ?? []).map((m) => ({ me: m.me, text: m.text })), { me: true, text }];
     setS((s) => say(s, i, text, true));
     setUi((u) => ({ ...u, judging: { ...u.judging, [i]: true }, note: { ...u.note, [i]: "" } }));
     const started = Date.now();
-    const verdict = await judge(i, stage, text, teacher);
+    const verdict = await judge(i, stage, text, teacher, conv);
     const wait = 1200 - (Date.now() - started);
     if (wait > 0) await new Promise((r) => setTimeout(r, wait));
     setUi((u) => ({ ...u, judging: { ...u.judging, [i]: false }, note: { ...u.note, [i]: verdict.note ?? "" } }));
     // 別のトークや画面に移っていても、返事はこのトークに残す
     if (stage === "mistake") {
       if (verdict.result === "solved") return solve(i);
-      setS((s) => say(s, i, RETRY));
+      const reply = verdict.reply;
+      setS((s) => say(s, i, reply ?? RETRY));
       return;
     }
     if (verdict.result === "solved") {
@@ -212,7 +215,13 @@ export default function OshieteApp({ viewer, saved, devTools }: { viewer: { nick
       }
       return solve(i);
     }
-    // 追い質問(同じものは2回出さない)。2つとも出し終わったら、ヒントを見るように頼む
+    // AI が会話に合わせて書いた生徒の返事があれば、それを出す
+    const reply = verdict.reply;
+    if (reply) {
+      setS((s) => say(s, i, reply));
+      return;
+    }
+    // (AI が使えないとき)用意した追い質問(同じものは2回出さない)。2つとも出し終わったら、ヒントを見るように頼む
     const want = verdict.result === "followup" && verdict.id === "f2" ? 1 : 0;
     setS((s) => {
       const used = s.used[i] ?? [];

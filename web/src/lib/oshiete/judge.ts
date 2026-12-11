@@ -4,16 +4,40 @@ import type { Stage } from "@/lib/oshiete/state";
 import type { Talk } from "@/lib/oshiete/talks";
 
 export type Verdict = { result: "solved" } | { result: "followup"; id: "f1" | "f2" } | { result: "retry" };
-export type JudgeResponse = Verdict & { note?: string };
+// reply:まだ解決していないときに、AI が書いた生徒の返事(書けなかったときはなし。アプリは用意した追い質問を使う)
+export type JudgeResponse = Verdict & { note?: string; reply?: string };
+// これまでの会話(生徒と先生。古い順)
+export type Line = { me: boolean; text: string };
+// 生徒の人物(返事の口調に使う)
+export type Persona = { name: string; profile: string };
 
-export function judgePrompt(t: Talk, stage: Stage, text: string, teacherLines: string[]): string {
+const convText = (lines: Line[], persona: Persona) =>
+  lines.map((m) => (m.me ? "先生：" : persona.name + "：") + m.text).join("\n");
+
+// 生徒の返事の決まり(解決していないときだけ使う)
+const replyRules = (persona: Persona) =>
+  "\n# 生徒の返事(reply)の決まり\n" +
+  "- あなたは生徒の「" + persona.name + "」(" + persona.profile + ")。会話のこれまでの口調に合わせ、日本語で1〜2文、60字以内\n" +
+  "- 先生の最後のメッセージに、まず直接こたえる。先生の言葉をそのままくり返さない\n" +
+  "- 先生に「どう思う？」「どうなる？」「〜は？」と聞かれたら、必ず自分の答えを出してみる。英文を聞かれたら英文を書いてみる(正しくても、間違っていてもよい。自信なさげでよい)。聞き返しで終わらせない\n" +
+  "- 先生が「そう」「正解」と認めたら、うれしそうに受け止める(まだ不安がるのはやめる)\n" +
+  "- 先生の問いに答えたあとは、その答えが合っているかを確かめる一言か、まだ分かっていないことを1つだけ聞く(下の追い質問の向き)\n" +
+  "- 生徒は文法を説明しない。解決の要点を、生徒が自分でまとめて言わない。用語(主語・動詞など)を先生より先に使わない\n" +
+  "- 先生へのお礼や、話を終わらせる言葉は言わない\n";
+
+export function judgePrompt(t: Talk, stage: Stage, text: string, teacherLines: string[], conv: Line[] = [], persona?: Persona): string {
+  const withReply = !!persona;
   if (stage === "mistake" && t.mistake) {
     return (
       "あなたは英語学習アプリの判定係です。ユーザーは「先生」役で、初心者の生徒に日本語で英語を教えています。\n" +
       "生徒がわざと間違えた文を言いました。先生の返事が、その間違いを正しく直せているかを判定してください。\n\n" +
       "# 生徒の間違い\n" + t.mistake.t + "\n\n# 正しい直し方\n" + t.mistake.fix + "\n\n# 先生の返事\n" + text + "\n\n" +
+      (withReply && conv.length ? "# これまでの会話(古い順)\n" + convText(conv, persona) + "\n\n" : "") +
       "決まり：正しい英文を示しているか、何がどう違うかを正しく指摘していれば solved。間違いを認めてしまう、別の間違いを教える、直し方が書かれていない場合は retry。用語は使っていなくてよい。\n" +
-      'JSONだけで答えてください：{"result":"solved"} または {"result":"retry"}'
+      (withReply
+        ? replyRules(persona).replace("(下の追い質問の向き)", "(自分の文のどこが違うのか)") +
+          'JSONだけで答えてください：{"result":"solved"} または {"result":"retry","reply":"生徒の返事"}'
+        : 'JSONだけで答えてください：{"result":"solved"} または {"result":"retry"}')
     );
   }
   return (
@@ -22,9 +46,22 @@ export function judgePrompt(t: Talk, stage: Stage, text: string, teacherLines: s
     "# 解決の要点（言い方は自由。全部伝わっていれば解決）\n" + t.key.map((k, n) => "①②③"[n] + " " + k).join("\n") + "\n\n" +
     "# 追い質問の候補\nf1：" + t.f[0] + "\nf2：" + t.f[1] + "\n\n" +
     "# 先生がこれまでに送った答え（古い順。合わせて判定する）\n" + teacherLines.map((m, n) => n + 1 + ". " + m).join("\n") + "\n\n" +
-    "決まり：\n- 要点が、言い方を変えてでも全部伝わっていれば solved。主語・目的語などの用語は使っていなくてよい。正しい英文の例で示していてもよい。\n- 解説にないことは求めない。\n- 間違ったことを教えている、または要点が足りないなら followup。足りない要点を一番引き出せる追い質問の id を選ぶ。\n" +
-    'JSONだけで答えてください：{"result":"solved"} または {"result":"followup","id":"f1"}'
+    (withReply && conv.length ? "# これまでの会話(古い順。最後が先生の最新のメッセージ)\n" + convText(conv, persona) + "\n\n" : "") +
+    "決まり：\n- 要点が、言い方を変えてでも全部伝わっていれば solved。主語・目的語などの用語は使っていなくてよい。正しい英文の例で示していてもよい。\n- 解説にないことは求めない。\n- 先生が生徒に聞き返しているだけで、要点をまだ説明していないなら solved にしない。\n- 間違ったことを教えている、または要点が足りないなら followup。足りない要点を一番引き出せる追い質問の id を選ぶ。\n" +
+    (withReply
+      ? replyRules(persona) + "- 追い質問の候補は向きの参考。会話の流れに合わせて言い換えてよい。すでに会話に出た質問をくり返さない\n" +
+        'JSONだけで答えてください：{"result":"solved"} または {"result":"followup","id":"f1","reply":"生徒の返事"}'
+      : 'JSONだけで答えてください：{"result":"solved"} または {"result":"followup","id":"f1"}')
   );
+}
+
+// AI が書いた生徒の返事を確かめる(空・長すぎ・形が違えば使わない)
+export function parseReply(v: unknown): string | undefined {
+  if (!v || typeof v !== "object") return undefined;
+  const r = (v as { reply?: unknown }).reply;
+  if (typeof r !== "string") return undefined;
+  const text = r.trim().replace(/^["「『]+|["」』]+$/g, "").trim();
+  return text && text.length <= 120 ? text : undefined;
 }
 
 // AI の返事を確かめる(形が違えば null)
