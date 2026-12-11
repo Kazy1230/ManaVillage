@@ -1,5 +1,8 @@
 // ログインした人の進み具合を保存する(本人の行だけ。RLS で守る)
 import { getViewer } from "@/lib/auth";
+import { DAILY, TRIAL, dayKey } from "@/lib/oshiete/config";
+import { supabaseStore } from "@/lib/oshiete/guard";
+import { adoptTrial } from "@/lib/oshiete/guard-logic";
 import { normalizeState } from "@/lib/oshiete/state";
 import { createClient } from "@/lib/supabase/server";
 
@@ -15,6 +18,11 @@ export async function PUT(request: Request) {
     state = null;
   }
   if (!state) return Response.json({ error: "bad request" }, { status: 400 });
+
+  // 体験版のあとに初めてログインした人だけ、体験版の分(先頭の数問)をサーバーの記録に引きつぐ。
+  // ブラウザが送ってくる done はここ以外では判定の根拠にしない(表示用)
+  const claimed = Object.keys(state.done).filter((k) => state.done[k]).map(Number);
+  if (claimed.some((k) => k < TRIAL)) await adoptTrial(supabaseStore, viewer.id, claimed, dayKey(), TRIAL, DAILY);
 
   const supabase = await createClient();
   const { error } = await supabase

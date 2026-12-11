@@ -1,6 +1,8 @@
 // 先生の答えを判定する(AI は DeepSeek。使えないときは言葉の簡易判定)
 import { getViewer } from "@/lib/auth";
-import { JUDGE_LIMITS, TRIAL } from "@/lib/oshiete/config";
+import { DAILY, JUDGE_LIMITS, TRIAL, dayKey } from "@/lib/oshiete/config";
+import { supabaseStore } from "@/lib/oshiete/guard";
+import { checkBefore, isFinalSolve, recordSolved } from "@/lib/oshiete/guard-logic";
 import { judgePrompt, keywordJudge, parseReply, parseVerdict, type JudgeResponse, type Line } from "@/lib/oshiete/judge";
 import { anonId, askDeepSeek, clientIp, underLimits } from "@/lib/oshiete/server";
 import type { Stage } from "@/lib/oshiete/state";
@@ -33,7 +35,22 @@ export async function POST(request: Request) {
   // ログインしていない人は、体験版の3トークだけ
   if (!viewer && i >= TRIAL) return Response.json({ error: "login required" }, { status: 403 });
 
-  const fallback = (note: string): Response => Response.json({ ...keywordJudge(t, stage, text), note } satisfies JudgeResponse);
+  // ログインした人は、サーバーの記録で「今日この質問に答えてよいか」を調べる(ブラウザの進み具合は信用しない。AI を呼ぶ前に止める)
+  const today = dayKey();
+  if (viewer) {
+    const gate = await checkBefore(supabaseStore, viewer.id, i, today, TALKS.length, DAILY);
+    if (!gate.ok) return Response.json({ error: "closed", reason: gate.reason }, { status: 403 });
+  }
+  // 返事を返す。解決が確定するときは、サーバーに記録する(記録できなかったら、解決にしない)
+  const respond = async (res: JudgeResponse): Promise<Response> => {
+    if (viewer && res.result === "solved" && isFinalSolve(!!t.mistake, stage)) {
+      const rec = await recordSolved(supabaseStore, viewer.id, i, today);
+      if (!rec.ok) return Response.json({ error: "closed", reason: rec.reason }, { status: 403 });
+    }
+    return Response.json(res);
+  };
+
+  const fallback = (note: string): Promise<Response> => respond({ ...keywordJudge(t, stage, text), note });
 
   const ip = await clientIp();
   const who = viewer ? { key: `user:${viewer.id}`, limit: JUDGE_LIMITS.user } : { key: `anon:${await anonId()}`, limit: JUDGE_LIMITS.anon };
@@ -47,7 +64,7 @@ export async function POST(request: Request) {
     const verdict = parseVerdict(raw, stage);
     if (verdict) {
       const reply = verdict.result === "solved" ? undefined : parseReply(raw);
-      return Response.json({ ...verdict, ...(reply ? { reply } : {}) } satisfies JudgeResponse);
+      return respond({ ...verdict, ...(reply ? { reply } : {}) });
     }
     return fallback("AIの判定がうまく読めなかったので、言葉で簡易判定しました");
   } catch (e) {

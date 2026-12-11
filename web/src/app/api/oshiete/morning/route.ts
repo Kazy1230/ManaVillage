@@ -1,6 +1,8 @@
 // 朝のメール(Vercel Cron が毎朝7時・日本時間に呼ぶ。web/vercel.json)。
 // ログインして遊んだことがあり、メールを止めておらず、まだ解決していない質問が残っている人に、その日の最初の質問を知らせる
 import { dayKey } from "@/lib/oshiete/config";
+import { loadMany } from "@/lib/oshiete/guard";
+import { nextForMail } from "@/lib/oshiete/guard-logic";
 import { normalizeState } from "@/lib/oshiete/state";
 import { PEOPLE, TALKS } from "@/lib/oshiete/talks";
 import { sendOshieteMorning } from "@/lib/mail";
@@ -30,11 +32,14 @@ export async function GET(request: Request) {
       .range(from, from + 499);
     if (error) return Response.json({ error: error.message }, { status: 500 });
     const rows = (data ?? []) as Row[];
+    // 次の質問は、サーバーの記録で選ぶ(ブラウザが書いた done・dayCount は信用しない)。記録が読めなかったときだけ、保存された進み具合で選ぶ
+    const records = await loadMany(rows.map((r) => r.user_id), today);
     for (const row of rows) {
       const s = normalizeState(row.state);
-      const next = s ? TALKS.findIndex((_, i) => !s.done[i]) : -1;
+      const rec = records?.get(row.user_id);
+      const next = rec ? nextForMail(rec.solved, rec.today, TALKS.length) ?? -1 : s ? (s.day === today && s.dayCount > 0 ? -1 : TALKS.findIndex((_, i) => !s.done[i])) : -1;
       // 全部解決した人と、今日の分にもう答えた人には送らない
-      if (!s || next < 0 || (s.day === today && s.dayCount > 0)) {
+      if (!s || next < 0) {
         skipped++;
         continue;
       }

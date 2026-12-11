@@ -18,6 +18,13 @@ const IMG = { logo: "/oshiete/logo.png", grammar: "/oshiete/grammar.png", toeic:
 const LOGIN_URL = "/login?next=%2Foshiete";
 const SIGNUP_URL = "/signup?next=%2Foshiete";
 
+// サーバーが答えを断った理由(judge の 403)
+const BLOCKED: Record<string, string> = {
+  limit: "今日の質問はここまでです。明日の朝7時に、また届きます",
+  solved: "このトークは、もう解決しています",
+  order: "このトークは、まだ開けません",
+};
+
 type Modal = null | "login" | "review";
 type UI = {
   view: "top" | "list" | "chat";
@@ -173,12 +180,19 @@ export default function OshieteApp({ viewer, saved, devTools }: { viewer: { nick
   const go = (patch: Partial<UI>) => setUi((u) => ({ ...u, confirmReset: false, fresh: patch.view === "list" ? u.fresh : false, ...patch }));
 
   // ---------- 判定 ----------
-  async function judge(i: number, stage: "q" | "mistake", text: string, teacher: string[], conv: { me: boolean; text: string }[]): Promise<JudgeResponse> {
+  // ログインした人は、解決の判定と記録をサーバーに任せる(ブラウザの手元の判定では解決にしない)。
+  // サーバーが断ったとき(今日の分は終わり・解決ずみ・順番がちがう)と、つながらなかったときは blocked を返す
+  async function judge(i: number, stage: "q" | "mistake", text: string, teacher: string[], conv: { me: boolean; text: string }[]): Promise<JudgeResponse | { blocked: string }> {
     const t = TALKS[i];
     try {
       const res = await fetch("/api/oshiete/judge", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ i, stage, text, teacher, conv }) });
       if (res.ok) return (await res.json()) as JudgeResponse;
+      if (loggedIn && res.status === 403) {
+        const body = (await res.json().catch(() => ({}))) as { reason?: string };
+        return { blocked: BLOCKED[body.reason ?? ""] ?? "このトークには、今は答えられません" };
+      }
     } catch {}
+    if (loggedIn) return { blocked: "つながりませんでした。もう一度送ってください" };
     return { ...keywordJudge(t, stage, text), note: "AIの判定が使えなかったので、言葉で簡易判定しました" };
   }
 
@@ -195,9 +209,17 @@ export default function OshieteApp({ viewer, saved, devTools }: { viewer: { nick
     setS((s) => say(s, i, text, true));
     setUi((u) => ({ ...u, judging: { ...u.judging, [i]: true }, note: { ...u.note, [i]: "" } }));
     const started = Date.now();
-    const verdict = await judge(i, stage, text, teacher, conv);
+    const got = await judge(i, stage, text, teacher, conv);
     const wait = 1200 - (Date.now() - started);
     if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    if ("blocked" in got) {
+      // 送った答えをもどして、理由を出す(解決にも、生徒の返事にもしない)
+      setUi((u) => ({ ...u, judging: { ...u.judging, [i]: false }, note: { ...u.note, [i]: got.blocked } }));
+      setS((s) => ({ ...s, conv: { ...s.conv, [i]: (s.conv[i] ?? []).slice(0, -1) } }));
+      setDraft((d) => d || text);
+      return;
+    }
+    const verdict = got;
     setUi((u) => ({ ...u, judging: { ...u.judging, [i]: false }, note: { ...u.note, [i]: verdict.note ?? "" } }));
     // 別のトークや画面に移っていても、返事はこのトークに残す
     if (stage === "mistake") {
