@@ -155,7 +155,7 @@ export default function OshieteBubbleClient({ talks, loggedIn }: { talks: Bubble
           className="ob-in"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder="先生の答えを書く…"
+          placeholder="先生として答える…"
           aria-label="先生の答え"
           maxLength={1000}
         />
