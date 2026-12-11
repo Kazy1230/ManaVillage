@@ -40,7 +40,7 @@ export async function underLimits(limits: { key: string; limit: number }[]) {
 }
 
 // DeepSeek に JSON で答えてもらう(OpenAI と同じ形の API)。失敗したら例外
-export async function askDeepSeek(prompt: string): Promise<unknown> {
+export async function askDeepSeek(prompt: string, opts: { maxTokens?: number; temperature?: number } = {}): Promise<unknown> {
   const key = process.env.DEEPSEEK_API_KEY;
   if (!key) throw new Error("DEEPSEEK_API_KEY is not set");
   const res = await fetch("https://api.deepseek.com/chat/completions", {
@@ -50,8 +50,8 @@ export async function askDeepSeek(prompt: string): Promise<unknown> {
       model: process.env.DEEPSEEK_MODEL || "deepseek-chat",
       messages: [{ role: "user", content: prompt }],
       response_format: { type: "json_object" },
-      temperature: 0,
-      max_tokens: 60,
+      temperature: opts.temperature ?? 0,
+      max_tokens: opts.maxTokens ?? 60,
     }),
     signal: AbortSignal.timeout(15000),
   });
