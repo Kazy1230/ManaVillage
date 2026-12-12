@@ -1,5 +1,5 @@
 // 進み具合の形(Artifact 版と同じ。ログインしていない人はブラウザに、ログインした人は Supabase の oshiete_progress.state に保存する)
-import { dayKey } from "@/lib/oshiete/config";
+import { DAILY, TRIAL, dayKey } from "@/lib/oshiete/config";
 
 export type Msg = { me: boolean; text: string; time: string };
 export type Stage = "q" | "mistake";
@@ -74,3 +74,13 @@ function fromFirstOrder(s: OshieteState): OshieteState {
 }
 
 export const doneCount = (s: OshieteState) => Object.keys(s.done).filter((k) => s.done[k]).length;
+
+// 今日まだ答えられる質問の番号(おしえて英語のアプリの一覧と同じ:解決していないトークを前から、残りの数だけ)。
+// ログインしていない人は体験版の3つ、ログインした人は1日3つ(日付が変わっていたら今日の数は 0)
+export function openTalkList(s: Pick<OshieteState, "done" | "day" | "dayCount">, count: number, loggedIn: boolean): number[] {
+  const used = loggedIn ? Math.min(s.day === dayKey() ? s.dayCount : 0, DAILY) : Math.min(doneCount(s as OshieteState), TRIAL);
+  const rest = (loggedIn ? DAILY : TRIAL) - used;
+  const list: number[] = [];
+  for (let k = 0; k < count && list.length < rest; k++) if (!s.done[k]) list.push(k);
+  return list;
+}
