@@ -19,6 +19,10 @@ export const HINT_VIDEOS: Record<string, string> = {
   JITA: "", // 自動詞と他動詞
   GUN: "", // 群動詞
   JODO: "", // 助動詞
+  GENZAI: "AaHeOhIBPFg", // 現在形
+  KAKO: "PbdIOfCkWyA", // 過去形
+  MIRAI: "NUTMByQHq1c", // 未来の表し方
+  SHINKO: "-sT035C9Dp8", // 進行形
 };
 
 // AI 判定の回数の上限(1日あたり)。超えたら、言葉の簡易判定に切り替える

@@ -93,6 +93,12 @@ export const PHASES: Phase[] = [
     "name": "フェーズ4 助動詞",
     "map": "・助動詞＝動詞の前に置く言葉\n　do（does）／can（できる）／will（〜するつもり・〜してくれる？）／shall（Shall we…?＝〜しようか？）／should（〜したほうがいい）／may（〜してもいい・〜かもしれない）／must（〜しなければならない・〜に違いない）\n・作り方は、みんな同じ\n　疑問文は、助動詞を前に出す：Can you swim?／Do you swim?\n　否定文は、助動詞に not を付ける：I can't swim.／I don't swim.\n　後ろの動詞は元の形：He can swim.／Does he swim?\n　助動詞は、動詞の前に1つだけ：× I don't can swim. → I can't swim.\n・do は、ふつうの文では隠れている：I (do) like music.\n　否定文・疑問文で顔を出す：I don't like music.／Do you like music?\n・主語が he・she・it のときは does。likes の s は、隠れている does の印\n　does が顔を出すと、s は does へ移り、動詞は元の形\n　He likes music. → Does he like music?／He doesn't like music.\n・強めたいときも、do が姿を見せる：I do like music.（本当に好き）",
     "mapTitle": "助動詞の地図"
+  },
+  {
+    "num": 5,
+    "name": "フェーズ5 時の表し方",
+    "map": "・現在形＝いつもすること・いつもそうであること：I play tennis.（ふだんテニスをする）\n　・主語が he・she・it（自分と相手以外の1人・1つ）なら、動詞に s：He plays tennis.\n・過去形＝もう終わったこと。動詞の形を変える：play → played／go → went／meet → met\n　・「〜した？」「〜しなかった」は did を使い、動詞は元の形：Did you go?／I didn't go.\n・未来\n　・will＝その場で決めたこと：（電話が鳴って）I'll get it.\n　・be going to＝前から決めていた予定：I'm going to visit Kyoto.\n　・時刻表のように決まっている予定は、現在形でも言える：The train leaves at 7.\n・進行形＝be＋〜ing。今まさにしている途中：I'm playing tennis now.\n　・「結婚している」のように、もう終わってその状態が続いているときは ing にしない：He is married.\n　・know・like・have（持っている）など、状態を表す動詞は進行形にしない：I know him.\n・日本語の「〜している」につられない：毎日の習慣は現在形（I study English every day.）、今まさにしている途中なら進行形",
+    "mapTitle": "時の表し方の地図"
   }
 ];
 
@@ -1614,5 +1620,348 @@ export const TALKS: Talk[] = [
       "can と do は、どこが同じなのですか？"
     ],
     "hint": "助動詞は、動詞の前に置く言葉です。can（できる）や should（したほうがいい）のように気持ちを足したり、疑問文・否定文を作ったりします。\n\ndo も同じ仲間で、作り方はみんな同じです。\n・疑問文は前に出す：Can you swim?／Do you swim?\n・否定文は not を付ける：I can't swim.／I don't swim.\n・後ろの動詞は元の形\n\nちがうのは、do がふつうの文では隠れていることだけです。\n隠れていた do は、強めたいときにも姿を見せます。\nI do like music.＝本当に音楽が好きなんです"
+  },
+  {
+    "ph": 5,
+    "who": "haru",
+    "topic": "I play tennis.",
+    "video": "GENZAI",
+    "q": [
+      "先生！「今、テニスをしてるよ！」を I play tennis now. って書いたら×だった！今してるのに、なんで現在形じゃないの！？現在って名前なのに、詐欺じゃない！？"
+    ],
+    "key": [
+      "今している途中は I'm playing tennis now.",
+      "現在形は「今この瞬間」ではなく、いつもすることを表す"
+    ],
+    "kw": [
+      "i'm playing",
+      "i am playing",
+      "現在進行形",
+      "be動詞",
+      "いつも",
+      "ふだん",
+      "普段",
+      "習慣"
+    ],
+    "f": [
+      "じゃあ I play tennis. は、いつテニスしてるの！？今じゃないの！？",
+      "「現在」形なのに、今のことじゃないの！？名前と中身が違くない！？"
+    ],
+    "hint": "「今テニスをしている」は、I play tennis now. ではなく I'm playing tennis now. です。\nI play tennis. は、「（ふだん）テニスをする」という意味です。\n今まさにしているのではなく、いつもすることを言っています。\n現在形は、「今この瞬間」ではなく、「ふだん・いつも」のことを表す形です。\n今まさにしている途中なら、I'm playing tennis now.（今テニスをしている）と言います。"
+  },
+  {
+    "ph": 5,
+    "who": "riko",
+    "topic": "I study English yesterday.",
+    "video": "KAKO",
+    "q": [
+      "まって先生。「昨日英語を勉強した」を I study English yesterday. って書いたら×なんだけど。yesterday って書いてあるじゃん。昨日って分かるでしょ、普通！"
+    ],
+    "key": [
+      "終わったことは、動詞の形を変える（studied）",
+      "yesterday があっても、形は変える"
+    ],
+    "kw": [
+      "studied",
+      "形を変え",
+      "形が変わ",
+      "過去形",
+      "ed",
+      "過去の形"
+    ],
+    "f": [
+      "じゃあ「昨日テニスをした」はどう言うの？",
+      "てか yesterday があるのに、なんで動詞まで変えるの？意味わかんないんだけど"
+    ],
+    "hint": "英語は、もう終わったことを言うとき、動詞の形を変えます。\nI studied English yesterday.。\n日本語でも「勉強する」を「勉強した」と変えますよね。\nそれと同じで、yesterday があっても、動詞の形は変えます。\n多くの動詞は -ed を付けます（play → played）。\nでも、形がまったく変わる動詞もあります：go → went、meet → met、eat → ate。",
+    "mistake": {
+      "t": "わかった！じゃあ「昨日学校に行った」は、-ed を付けて I goed to school yesterday. っしょ！",
+      "fix": "I went to school yesterday.（go は形がまったく変わる）",
+      "kw": [
+        "went",
+        "形がまったく",
+        "形が変わ",
+        "不規則"
+      ]
+    }
+  },
+  {
+    "ph": 5,
+    "who": "satoru",
+    "topic": "I'm knowing him.",
+    "video": "SHINKO",
+    "q": [
+      "先生、「彼のことを知っている」を I'm knowing him. と書いたら×でした。「〜している」は ing だと習ったのに、なぜ know だけ違うんですか？"
+    ],
+    "key": [
+      "know は状態を表す動詞なので、進行形にしない（I know him.）",
+      "日本語の「〜している」でも、ing にするとは限らない"
+    ],
+    "kw": [
+      "i know him",
+      "状態",
+      "進行形にしない",
+      "ing にしない",
+      "ingにしない",
+      "進行形にできない"
+    ],
+    "f": [
+      "じゃあ「私は犬が好き」は I'm liking dogs. なの？like も「〜してる」の仲間じゃない？",
+      "なんで know は ing にできないの？理由、聞きたい。"
+    ],
+    "hint": "know（知っている）は、状態を表す動詞です。\n「知る」という動きが途中で続いているのではなく、「知っている」という状態そのものを表します。\nだから、進行形にせず、I know him. と言います。\nlike（好きだ）、have（持っている）、want（ほしい）も同じ仲間です。\n日本語の「〜している」につられて ing にしないようにしましょう。",
+    "mistake": {
+      "t": "では「私はこの本を持っています」は I'm having this book. ですね。「〜している」ですから。",
+      "fix": "I have this book.（have（持っている）も状態を表す動詞なので、進行形にしない）",
+      "kw": [
+        "i have",
+        "状態",
+        "進行形にしない",
+        "ing にしない",
+        "ingにしない"
+      ]
+    }
+  },
+  {
+    "ph": 5,
+    "who": "haru",
+    "topic": "He play tennis.",
+    "video": "GENZAI",
+    "q": [
+      "先生！「彼はテニスをする」を He play tennis. って書いたら×だった！I play tennis. は○だったのに！ぼくのときだけ優しい！？"
+    ],
+    "key": [
+      "主語が he・she・it なら、動詞に s を付ける（He plays tennis.）",
+      "I・you・複数のときは付けない"
+    ],
+    "kw": [
+      "he plays",
+      "s を付け",
+      "sを付け",
+      "s をつけ",
+      "sをつけ",
+      "三人称",
+      "s が付",
+      "sが付",
+      "sがつ"
+    ],
+    "f": [
+      "じゃあ「ケンは毎日走る」は何て言うの！？s は付くの！？付けたい！",
+      "they のときも s が要るの！？ぼく、全員に付けたくなってきた！"
+    ],
+    "hint": "現在形では、主語が he・she・it（自分と相手以外の1人・1つ）のとき、動詞に s を付けます。\nHe plays tennis.。\nMy mother、Ken、the dog のような「1人・1つ」も同じです。\nI と you、複数（they, we）のときは付けません。",
+    "mistake": {
+      "t": "わかった！じゃあ「私の母は毎朝コーヒーを飲む」は My mother drink coffee every morning. だ！",
+      "fix": "My mother drinks coffee every morning.（my mother も「1人」なので s）",
+      "kw": [
+        "drinks",
+        "s を付け",
+        "sを付け",
+        "s をつけ",
+        "sをつけ",
+        "1人",
+        "一人",
+        "三人称"
+      ]
+    }
+  },
+  {
+    "ph": 5,
+    "who": "mio",
+    "topic": "will と be going to",
+    "video": "MIRAI",
+    "q": [
+      "ねえ先生、来週京都に行く予定で、I will visit Kyoto. って書いたら、「前から決めてたなら I'm going to のほうが自然」って直されたの。will だと何がダメなの？分かったら、京都の旅行プランを一緒に考えてほしいな"
+    ],
+    "key": [
+      "前から決めていた予定は be going to",
+      "will は「その場で決めた」こと"
+    ],
+    "kw": [
+      "going to",
+      "前から",
+      "決めてい",
+      "決まっていた",
+      "タイミング",
+      "決めた時",
+      "その場で",
+      "予定"
+    ],
+    "f": [
+      "じゃあ、友だちに「のどかわいた」って言われて「飲み物買ってくるよ」って言うときは？今、決めたの。",
+      "前から予定してたこと以外は、will のほうがいいの？どっちでも通じるでしょ？"
+    ],
+    "hint": "どちらも未来のことですが、決めたタイミングが違います。\nwill＝その場で決めたこと：（電話が鳴って）I'll get it.（私が出ます）。\nbe going to＝前から決めていた予定：I'm going to visit Kyoto next week.（来週京都に行くつもり。\nもう決めている）。\nどちらでも通じることはありますが、「いつ決めたか」で選びます。",
+    "mistake": {
+      "t": "わかった！じゃあ、電話が鳴ったときの「私が出ます！」は I'm going to answer it! ね！",
+      "fix": "I'll get it! / I'll answer it!（その場で決めたことは will）",
+      "kw": [
+        "i'll",
+        "i will",
+        "will",
+        "その場"
+      ]
+    }
+  },
+  {
+    "ph": 5,
+    "who": "takumi",
+    "topic": "Did you went?",
+    "video": "KAKO",
+    "q": [
+      "先生。「昨日、学校に行った？」を Did you went to school yesterday? と書いたら×でした。過去の話ですから went でしょう？この僕が間違えるなんて、納得いきません。"
+    ],
+    "key": [
+      "did を使ったら、動詞は元の形（Did you go?）",
+      "過去を表すのは did だけで、went にはしない"
+    ],
+    "kw": [
+      "did you go",
+      "元の形",
+      "もとの形",
+      "原形",
+      "did が過去",
+      "didが過去"
+    ],
+    "f": [
+      "じゃあ「昨日テレビを見なかった」は何て言うの？この僕が、もう間違えないように。",
+      "過去の話なのに、なんで go に戻すの？"
+    ],
+    "hint": "「〜した？」と聞くときは、did が「過去」を引き受けます。\nだから、後ろの動詞は元の形に戻します。\nDid you go to school yesterday?。\n「〜しなかった」も同じです：I didn't go.。\n過去を表すのは、did か went のどちらか1回だけです。",
+    "mistake": {
+      "t": "わかった！じゃあ「彼女は来た？」は Did she came? ですね！",
+      "fix": "Did she come?（did のあとは元の形）",
+      "kw": [
+        "did she come",
+        "元の形",
+        "もとの形",
+        "原形",
+        "come"
+      ]
+    }
+  },
+  {
+    "ph": 5,
+    "who": "riko",
+    "topic": "I am play tennis now.",
+    "video": "SHINKO",
+    "q": [
+      "まって先生。「今テニスをしている」を I am play tennis now. って書いたら×。am 付けたのに！am 付ければ「してる」になるんじゃないの？無理なんだけど"
+    ],
+    "key": [
+      "「今している途中」は be動詞＋〜ing（I am playing）",
+      "am と play をそのまま並べない"
+    ],
+    "kw": [
+      "i'm playing",
+      "i am playing",
+      "be動詞",
+      "ing",
+      "セット",
+      "playing"
+    ],
+    "f": [
+      "じゃあ「彼は今、寝てる」はどう言うの？",
+      "てか am だけじゃダメなの？ing だけでも無理？"
+    ],
+    "hint": "「今まさにしている途中」は、be動詞＋〜ing の2つをセットで使います。\nI am playing tennis now.。\nam だけ、ing だけでは足りません。\nam と play をそのまま並べることはできないので、play を playing にします。",
+    "mistake": {
+      "t": "わかった！じゃあ「私は今、昼ごはんを食べている」は I am eat lunch now. っしょ！",
+      "fix": "I am eating lunch now.（eat も ing にする）",
+      "kw": [
+        "eating",
+        "ing",
+        "be動詞",
+        "セット"
+      ]
+    }
+  },
+  {
+    "ph": 5,
+    "who": "mio",
+    "topic": "The train leaves at 7.",
+    "video": "MIRAI",
+    "q": [
+      "ねえ先生、「電車は7時に出発します」を The train will leave at 7. って書いたら、「時刻表なら現在形でいいよ」って直されたの。will でも未来なのに、なんで？分かったら、7時の電車で一緒に出かけない？"
+    ],
+    "key": [
+      "時刻表のように決まっている予定は、現在形で言える",
+      "will がなくても未来のことを表せる"
+    ],
+    "kw": [
+      "時刻表",
+      "決まって",
+      "決まった予定",
+      "現在形で",
+      "変わらない"
+    ],
+    "f": [
+      "じゃあ「授業は9時に始まる」はどう言うの？一緒に出席しよ？",
+      "時刻表の予定は、will を付けたらダメなの？"
+    ],
+    "hint": "時刻表のように、もう決まっていて変わらない予定は、現在形で言えます。\nThe train leaves at 7.（電車は7時に出発します）。\n「いつもそう決まっている」ことなので、現在形の「いつも」の感じと同じです。\n学校の時間割や、お店の開く時間も同じです：The store opens at 10.\n時刻表の予定に will を付けても通じますが、現在形のほうが自然です。"
+  },
+  {
+    "ph": 5,
+    "who": "satoru",
+    "topic": "He is marrying.",
+    "video": "SHINKO",
+    "q": [
+      "先生、「彼は結婚している」を He is marrying. と書いたら×でした。「〜している」は ing のはずです。それとも、「結婚している」は「している」ではないのですか？"
+    ],
+    "key": [
+      "「結婚している」は終わったあとの状態なので He is married.",
+      "ing は「途中」終わったあとの状態の「〜している」は ing にしない"
+    ],
+    "kw": [
+      "married",
+      "状態",
+      "終わったあと",
+      "終わった後",
+      "ing は途中",
+      "ingは途中",
+      "途中"
+    ],
+    "f": [
+      "じゃあ「窓が開いてる」は何て言うの？「開いてる」も同じ「状態」？",
+      "He is marrying. って書くと、どういう意味になるの？"
+    ],
+    "hint": "日本語の「〜している」には、今まさに途中という意味のほかに、もう終わって、その状態が続いているという意味もあります。\n「結婚している」は、結婚式の途中ではなく、結婚したあとの状態です。\n英語の ing は「途中」を表すので、ここでは使いません。\nHe is married.（結婚している状態）と言います。\nHe is marrying her. だと「彼女と結婚しようとしているところ」になります。",
+    "mistake": {
+      "t": "では「その虫は死んでいる」は The bug is dying. ですね。「〜している」ですから。",
+      "fix": "The bug is dead.（dying は「死にかけている途中」死んだあとの状態は dead）",
+      "kw": [
+        "dead",
+        "状態",
+        "死にかけ",
+        "途中"
+      ]
+    }
+  },
+  {
+    "ph": 5,
+    "who": "takumi",
+    "topic": "毎日勉強している",
+    "video": "GENZAI",
+    "q": [
+      "先生。「私は毎日英語を勉強している」は I'm studying English every day. ですよね？「している」ですから、ing でしょう。毎日勉強している僕に、間違いはないはずです。"
+    ],
+    "key": [
+      "毎日の習慣は現在形（I study English every day.）",
+      "日本語の「〜している」ではなく、「今まさにか、いつもか」で選ぶ"
+    ],
+    "kw": [
+      "i study english every day",
+      "習慣",
+      "いつも",
+      "現在形",
+      "今まさに",
+      "毎日"
+    ],
+    "f": [
+      "じゃあ「今まさに英語を勉強してる」は何て言うの？今の僕、最高に輝いてる瞬間だから。",
+      "日本語の「してる」で決めちゃダメなの？僕の感覚だと、ing なんだけど。"
+    ],
+    "hint": "毎日の習慣は、「〜している」と言っても現在形です。\nI study English every day.。\n日本語の「〜している」には、「今まさにしている途中」と「いつもしている」の2つの意味があります。\n英語では、今まさにしている途中なら進行形（I'm studying English now.）、いつもしていることなら現在形です。\n日本語の「〜している」ではなく、今まさにか、いつもかで選びましょう。"
   }
 ] as Talk[];
