@@ -1673,7 +1673,7 @@ export const TALKS: Talk[] = [
       "じゃあ「昨日テニスをした」はどう言うの？",
       "てか yesterday があるのに、なんで動詞まで変えるの？意味わかんないんだけど"
     ],
-    "hint": "英語は、もう終わったことを言うとき、動詞の形を変えます。\nI studied English yesterday.。\n日本語でも「勉強する」を「勉強した」と変えますよね。\nそれと同じで、yesterday があっても、動詞の形は変えます。\n多くの動詞は -ed を付けます（play → played）。\nでも、形がまったく変わる動詞もあります：go → went、meet → met、eat → ate。",
+    "hint": "英語は、もう終わったことを言うとき、動詞の形を変えます。\nI studied English yesterday.\n日本語でも「勉強する」を「勉強した」と変えますよね。\nそれと同じで、yesterday があっても、動詞の形は変えます。\n多くの動詞は -ed を付けます（play → played）。\nでも、形がまったく変わる動詞もあります：go → went、meet → met、eat → ate。",
     "mistake": {
       "t": "わかった！じゃあ「昨日学校に行った」は、-ed を付けて I goed to school yesterday. っしょ！",
       "fix": "I went to school yesterday.（go は形がまったく変わる）",
@@ -1749,7 +1749,7 @@ export const TALKS: Talk[] = [
       "じゃあ「ケンは毎日走る」は何て言うの！？s は付くの！？付けたい！",
       "they のときも s が要るの！？ぼく、全員に付けたくなってきた！"
     ],
-    "hint": "現在形では、主語が he・she・it（自分と相手以外の1人・1つ）のとき、動詞に s を付けます。\nHe plays tennis.。\nMy mother、Ken、the dog のような「1人・1つ」も同じです。\nI と you、複数（they, we）のときは付けません。",
+    "hint": "現在形では、主語が he・she・it（自分と相手以外の1人・1つ）のとき、動詞に s を付けます。\nHe plays tennis.\nMy mother、Ken、the dog のような「1人・1つ」も同じです。\nI と you、複数（they, we）のときは付けません。",
     "mistake": {
       "t": "わかった！じゃあ「私の母は毎朝コーヒーを飲む」は My mother drink coffee every morning. だ！",
       "fix": "My mother drinks coffee every morning.（my mother も「1人」なので s）",
@@ -1827,7 +1827,7 @@ export const TALKS: Talk[] = [
       "じゃあ「昨日テレビを見なかった」は何て言うの？この僕が、もう間違えないように。",
       "過去の話なのに、なんで go に戻すの？"
     ],
-    "hint": "「〜した？」と聞くときは、did が「過去」を引き受けます。\nだから、後ろの動詞は元の形に戻します。\nDid you go to school yesterday?。\n「〜しなかった」も同じです：I didn't go.。\n過去を表すのは、did か went のどちらか1回だけです。",
+    "hint": "「〜した？」と聞くときは、did が「過去」を引き受けます。\nだから、後ろの動詞は元の形に戻します。\nDid you go to school yesterday?\n「〜しなかった」も同じです：I didn't go.\n過去を表すのは、did か went のどちらか1回だけです。",
     "mistake": {
       "t": "わかった！じゃあ「彼女は来た？」は Did she came? ですね！",
       "fix": "Did she come?（did のあとは元の形）",
@@ -1864,7 +1864,7 @@ export const TALKS: Talk[] = [
       "じゃあ「彼は今、寝てる」はどう言うの？",
       "てか am だけじゃダメなの？ing だけでも無理？"
     ],
-    "hint": "「今まさにしている途中」は、be動詞＋〜ing の2つをセットで使います。\nI am playing tennis now.。\nam だけ、ing だけでは足りません。\nam と play をそのまま並べることはできないので、play を playing にします。",
+    "hint": "「今まさにしている途中」は、be動詞＋〜ing の2つをセットで使います。\nI am playing tennis now.\nam だけ、ing だけでは足りません。\nam と play をそのまま並べることはできないので、play を playing にします。",
     "mistake": {
       "t": "わかった！じゃあ「私は今、昼ごはんを食べている」は I am eat lunch now. っしょ！",
       "fix": "I am eating lunch now.（eat も ing にする）",
@@ -1911,7 +1911,7 @@ export const TALKS: Talk[] = [
     ],
     "key": [
       "「結婚している」は終わったあとの状態なので He is married.",
-      "ing は「途中」終わったあとの状態の「〜している」は ing にしない"
+      "ing は途中を表すので、終わったあとの状態の「〜している」は ing にしない"
     ],
     "kw": [
       "married",
@@ -1929,7 +1929,7 @@ export const TALKS: Talk[] = [
     "hint": "日本語の「〜している」には、今まさに途中という意味のほかに、もう終わって、その状態が続いているという意味もあります。\n「結婚している」は、結婚式の途中ではなく、結婚したあとの状態です。\n英語の ing は「途中」を表すので、ここでは使いません。\nHe is married.（結婚している状態）と言います。\nHe is marrying her. だと「彼女と結婚しようとしているところ」になります。",
     "mistake": {
       "t": "では「その虫は死んでいる」は The bug is dying. ですね。「〜している」ですから。",
-      "fix": "The bug is dead.（dying は「死にかけている途中」死んだあとの状態は dead）",
+      "fix": "The bug is dead.（dying は死にかけている途中を表す。死んだあとの状態は dead）",
       "kw": [
         "dead",
         "状態",
@@ -1962,6 +1962,6 @@ export const TALKS: Talk[] = [
       "じゃあ「今まさに英語を勉強してる」は何て言うの？今の僕、最高に輝いてる瞬間だから。",
       "日本語の「してる」で決めちゃダメなの？僕の感覚だと、ing なんだけど。"
     ],
-    "hint": "毎日の習慣は、「〜している」と言っても現在形です。\nI study English every day.。\n日本語の「〜している」には、「今まさにしている途中」と「いつもしている」の2つの意味があります。\n英語では、今まさにしている途中なら進行形（I'm studying English now.）、いつもしていることなら現在形です。\n日本語の「〜している」ではなく、今まさにか、いつもかで選びましょう。"
+    "hint": "毎日の習慣は、「〜している」と言っても現在形です。\nI study English every day.\n日本語の「〜している」には、「今まさにしている途中」と「いつもしている」の2つの意味があります。\n英語では、今まさにしている途中なら進行形（I'm studying English now.）、いつもしていることなら現在形です。\n日本語の「〜している」ではなく、今まさにか、いつもかで選びましょう。"
   }
 ] as Talk[];
