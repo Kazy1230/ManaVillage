@@ -30,6 +30,7 @@
 | E-0290 | will-going-to-director | be going to と will のニュアンス(監督と撮影現場) | be going to will ニュアンス | 会話で言い分けたとき、どんなニュアンスで伝わるか知りたい | 中級 | general | published | 英文法・語法 |
 | E-0291 | can-vs-could | can と could の違い(この世界にないものを呼び出す) | can could 違い | can と could の使い分けを、1つの感覚で理解したい | 初級〜中級 | general | published | 英文法・語法 |
 | E-0166 | say-tell-speak-talk | speak・talk・say・tell の違い(言葉の飛ばし方) | speak talk say tell 違い | 「言う」「話す」を英語にするとき、どれを使うか知りたい | 初級〜中級 | general | published | 英文法・語法 |
+| E-0292 | it-vs-one | itとoneの違い | it one 違い | 名詞のくり返しを避けるとき、it と one のどちらか知りたい | 初級〜中級 | general | published | 英文法・語法 |
 
 ## ハブ(テーマのまとまり)
 

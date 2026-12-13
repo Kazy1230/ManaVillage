@@ -52,6 +52,9 @@ marked.use({
   renderer: {
     heading({ tokens, depth }) {
       const inner = this.parser.parseInline(tokens);
+      // 小見出しは文字を span で包む。2行になっても、蛍光ペンが行ごとに引かれるように(globals.css の .prose h3 .hm)
+      if (depth === 3) return `<h3><span class="hm">${inner}</span></h3>
+`;
       if (depth !== 2 || !tocCollector) return `<h${depth}>${inner}</h${depth}>
 `;
       const id = `sec-${tocCollector.length + 1}`;

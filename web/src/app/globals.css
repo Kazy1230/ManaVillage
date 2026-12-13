@@ -166,6 +166,9 @@ p{margin:0}
 .prose{font-size:16px;line-height:2.05;overflow-wrap:anywhere}
 .prose > * + *{margin-top:1.4em}
 .prose p{margin:0}
+/* 段落と段落の間を空ける(2026-12-13。.prose p{margin:0} が .prose > * + * の余白を消していた)。見出しの直後は少しだけ */
+.prose > * + p{margin-top:1em}
+.prose > h2 + p,.prose > h3 + p{margin-top:.5em}
 .toc{border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:12px;background:var(--surface);padding:14px 20px;margin:0 0 32px}
 .toc summary{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;cursor:pointer;list-style:none}
 .toc summary::-webkit-details-marker{display:none}
@@ -181,6 +184,8 @@ p{margin:0}
 .prose h2[id]{scroll-margin-top:84px}
 .prose h2{font-size:21px;font-weight:900;margin-top:2.4em;padding-left:14px;border-left:4px solid var(--accent);line-height:1.5}
 .prose h3{font-size:18px;margin-top:2em}
+/* 小見出し: 手描き風の蛍光ペン(少し斜め・右にはみ出す)。2026-12-13 Kaz が A2 を選んだ */
+.prose h3 .hm{background:linear-gradient(-1.2deg,transparent 0 6%,var(--hl) 6% 100%) no-repeat 0 100%/100% 52%;padding:0 8px 0 4px;border-radius:3px 12px 4px 10px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .prose em{font-family:var(--en)}
 .prose ul,.prose ol{padding-left:1.4em;margin-bottom:0}
 .prose a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
@@ -656,3 +661,50 @@ html[data-lesson="on"] .prose .switcher .sw-tab{font-size:1.1em;padding:10px 26p
 .prose .reorder.is-ready .ro-cap{display:block}
 .prose .reorder[data-state="ja"] .ro-cap-en,.prose .reorder[data-state="en"] .ro-cap-ja{display:none}
 html[data-lesson="on"] .prose .reorder .ro-chip{font-size:1.5em}
+
+/* クイズのカード(記事の本文。<details class="quiz">): タップで答えが開く */
+.quiz{border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:var(--shadow-s);margin:14px 0;overflow:hidden;transition:box-shadow .2s var(--ease)}
+.quiz:hover{box-shadow:var(--shadow-m)}
+.quiz summary{list-style:none;cursor:pointer;padding:18px 22px;display:grid;gap:6px}
+.quiz summary::-webkit-details-marker{display:none}
+.quiz .qn{font-size:12px;font-weight:700;color:var(--accent);letter-spacing:.08em}
+.quiz .qs{font-family:var(--en);font-size:19px;line-height:1.5}
+.quiz .tap{font-size:12px;color:var(--faint)}
+.quiz[open] .tap{display:none}
+.quiz .ans{padding:14px 22px 18px;border-top:1px dashed var(--line-strong);background:var(--accent-soft);line-height:1.8;animation:quizIn .3s var(--ease)}
+@keyframes quizIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+
+/* 会話の例文(台本風。<div class="dialogue">): 左に話し手、右にセリフと訳。2026-12-13 Kaz が D2 を選んだ */
+.dialogue{margin:1.4em 0;border-left:3px solid var(--line-strong);padding:4px 0 4px 16px;display:grid;gap:12px}
+.dialogue .ln{display:grid;grid-template-columns:4.5em minmax(0,1fr);gap:10px;align-items:baseline}
+.dialogue .who{font-size:13px;font-weight:700;color:var(--accent)}
+.dialogue .who.me{color:#8A6A00}
+.dialogue .en{font-family:var(--en);font-size:19px;line-height:1.5}
+.dialogue .ja{display:block;font-size:13px;color:var(--muted);line-height:1.6}
+.dialogue .ng{font-family:var(--body);font-size:12px;font-weight:700;color:var(--danger);margin-left:8px;font-style:normal}
+
+/* 記事の解説の飾り(2026-12-13。it と one の記事から)。中の文章は Markdown のまま書ける(前後に空行) */
+.prose .em{font-weight:700;color:var(--accent-dark)}
+.think,.point,.rule,.warn,.summary,.cta{margin:1.4em 0;border-radius:16px;position:relative}
+.think>:first-child,.point>:first-child,.rule>:first-child,.warn>:first-child,.summary>:first-child,.cta>:first-child{margin-top:0}
+.think>:last-child,.point>:last-child,.rule>:last-child,.warn>:last-child,.summary>:last-child,.cta>:last-child{margin-bottom:0}
+.think{background:#F4F1FF;color:#43378A;padding:14px 18px 14px 52px;border-radius:22px 22px 22px 6px}
+.think::before{content:"💭";position:absolute;left:16px;top:12px;font-size:22px}
+.point{border:2px solid var(--accent);background:var(--accent-soft);padding:20px 22px 16px}
+.point::before{content:"POINT";position:absolute;top:-12px;left:18px;background:var(--accent);color:#fff;font-size:11px;font-weight:800;letter-spacing:.12em;padding:3px 12px;border-radius:999px}
+.rule{border:2px solid #F2C94C;background:#FFF8D9;padding:22px 22px 16px}
+.rule::before{content:"判定法";position:absolute;top:-12px;left:18px;background:#F2C94C;color:#5A4500;font-size:12px;font-weight:800;padding:3px 12px;border-radius:999px}
+.rule ul{margin:.6em 0 0;padding:0;list-style:none;display:flex;gap:10px;flex-wrap:wrap}
+.rule li{background:#fff;border-radius:999px;padding:6px 16px;font-weight:700;box-shadow:var(--shadow-s)}
+.warn{background:#FFF5F7;border-left:5px solid var(--danger);border-radius:0 16px 16px 0;padding:16px 20px 16px 48px}
+.warn::before{content:"⚠";position:absolute;left:18px;top:14px;font-size:20px;color:var(--danger)}
+.summary{background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow-m);padding:18px 22px}
+.summary ul{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.summary li{padding-left:30px;position:relative}
+.summary li::before{content:"✓";position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;background:var(--ok);color:#fff;font-size:13px;font-weight:800;display:grid;place-items:center}
+.cta{border:2px dashed var(--accent);background:var(--surface);padding:18px 22px 16px 56px}
+.cta::before{content:"✍️";position:absolute;left:18px;top:16px;font-size:24px}
+.prose .sub{display:inline-block;background:var(--ink);color:#fff;border-radius:10px;padding:5px 14px;font-weight:700;margin-top:1.2em}
+.think>*+*,.point>*+*,.rule>*+*,.warn>*+*,.summary>*+*,.cta>*+*{margin-top:.8em}
+.ok .lbl{color:var(--ok)}
+@media (max-width:520px){.warn{padding:40px 16px 16px}.warn::before{top:12px;left:16px}.think{padding-left:46px}.cta{padding:44px 18px 16px}.cta::before{top:12px}}
