@@ -46,6 +46,7 @@ h1{margin:10px 0 0;font-size:26px;font-weight:900;line-height:1.35;text-wrap:bal
 .bar .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .bar .t b{font-size:17px;font-weight:900}
 .bar .t span{font-size:12px;font-weight:700;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .t b .rbadge{display:inline-block;margin-left:6px;vertical-align:2px;font-size:11px;font-weight:900;line-height:1.5;color:#fff;overflow:visible;text-overflow:clip}
 .bar .t span.two{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.35;overflow-wrap:anywhere}
 .chip{display:flex;align-items:center;gap:4px;font-size:13px;font-weight:900;color:var(--ok);background:var(--ok-soft);border-radius:999px;padding:6px 12px;white-space:nowrap}
 .chip.bump{animation:bump 600ms ease}

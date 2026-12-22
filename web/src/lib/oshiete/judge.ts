@@ -9,7 +9,8 @@ export type Verdict = { result: "solved" } | { result: "followup"; id: "f1" | "f
 export type JudgeResponse = Verdict & { note?: string; quote?: string };
 
 const QUOTE_ASK =
-  "- solved のときは quote も入れる：先生が送った言葉の中で、生徒の疑問を解決する決め手になった部分を、1つのメッセージの中から一字一句そのまま抜き出す（4〜30字。言い換えない。改行や「」は含めない）\n";
+  "- solved のときは quote も入れる：先生が送った言葉の中で、生徒の疑問を解決する決め手になった部分を、1つのメッセージの中から一字一句そのまま抜き出す（4〜30字。言い換えない。改行や「」は含めない）。" +
+  "それだけ読んでも意味が通る、ひとまとまりの言葉にする（文の途中や、単語の途中で切らない。最後の句読点は入れない）。短い答えなら、全部をそのまま使ってよい\n";
 
 export function judgePrompt(t: Talk, stage: Stage, text: string, teacherLines: string[]): string {
   if (stage === "mistake" && t.mistake) {

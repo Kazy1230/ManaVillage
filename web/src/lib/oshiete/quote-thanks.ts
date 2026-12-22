@@ -34,11 +34,12 @@ export const QUOTE_THANKS: Record<string, string[]> = {
 export const QUOTE_MIN = 4;
 export const QUOTE_MAX = 30;
 
-// AI が返した quote を確かめる。先生が送った1つのメッセージにそのまま含まれる／4〜30字／改行・「」・『』なし。
+// AI が返した quote を確かめる(最後の句読点は落とす)。先生が送った1つのメッセージにそのまま含まれる／4〜30字／改行・「」・『』なし。
 // だめなら undefined(いつもの固定のお礼を使う)
 export function checkQuote(quote: unknown, teacherLines: readonly string[]): string | undefined {
   if (typeof quote !== "string") return undefined;
-  const q = quote.trim();
+  // 最後の「。」「、」は落とす(お礼の「」の直後に句読点が重ならないように)。落としたあとも、先生の言葉に入っていること
+  const q = quote.trim().replace(/[。、]+$/, "").trim();
   const len = [...q].length;
   if (len < QUOTE_MIN || len > QUOTE_MAX) return undefined;
   if (/[\r\n「」『』]/.test(q)) return undefined;

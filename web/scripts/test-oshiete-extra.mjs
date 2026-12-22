@@ -43,6 +43,20 @@ await test("A: 改行・「」『』が入っているものは使えない", ()
   assert.equal(checkQuote("『動詞が来る』順番", ["『動詞が来る』順番です"]), undefined);
   assert.equal(checkQuote("動詞が来る順番」です", ["動詞が来る順番」です"]), undefined);
 });
+await test("A: 最後の「。」「、」だけは落として使う(「」の直後に句読点が重ならない)。途中の句読点は残す", () => {
+  assert.equal(checkQuote("日本語は動詞が最後ですね。", ["英語は、主語のあとに動詞が来る順番です。日本語は動詞が最後ですね。"]), "日本語は動詞が最後ですね");
+  assert.equal(checkQuote("主語のあとに動詞が来る順番です。", TEACHER), "主語のあとに動詞が来る順番です");
+  assert.equal(checkQuote("英語は、主語のあとに動詞が来る順番です、。", TEACHER), "英語は、主語のあとに動詞が来る順番です");
+  assert.equal(checkQuote("英語は、主語のあと", TEACHER), "英語は、主語のあと"); // 途中の「、」は残す
+  // 落としたあとで4字に足りなければ使えない。先生の言葉にないものは、句読点を落としても使えない
+  assert.equal(checkQuote("動詞が。", TEACHER), undefined);
+  assert.equal(checkQuote("動詞は2番目です。", TEACHER), undefined);
+  assert.equal(quoteThanks("riko", checkQuote("動詞が来る順番です。", TEACHER), 0), "「動詞が来る順番です」って聞いたら一発でわかった！先生神じゃん");
+});
+await test("A: 判定の頼み方に、意味が切れない抜き出し方と、一字一句そのままの決まりがある", () => {
+  const p = judgePrompt(TALKS[0], "q", "答え", ["答え"]);
+  for (const w of ["一字一句そのまま", "意味が通る、ひとまとまり", "単語の途中で切らない", "最後の句読点は入れない", "全部をそのまま使ってよい"]) assert.ok(p.includes(w), w);
+});
 await test("A: 5人×3種類の型がそろっていて、{q} に引用が入る", () => {
   assert.deepEqual(Object.keys(QUOTE_THANKS).sort(), ["haru", "mio", "riko", "satoru", "takumi"]);
   for (const [who, types] of Object.entries(QUOTE_THANKS)) {
