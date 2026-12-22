@@ -1,6 +1,7 @@
 // 判定のしくみ(サーバーとブラウザの両方で使う)。
 // AI(DeepSeek)に渡す文と、AI が使えないときの言葉の簡易判定は、Artifact 版と同じ
 import type { Stage } from "@/lib/oshiete/state";
+import type { Report } from "@/lib/oshiete/reports";
 import type { Talk } from "@/lib/oshiete/talks";
 
 export type Verdict = { result: "solved" } | { result: "followup"; id: "f1" | "f2" } | { result: "retry" };
@@ -33,6 +34,20 @@ export function judgePrompt(t: Talk, stage: Stage, text: string, teacherLines: s
     (t.mistake
       ? 'JSONだけで答えてください：{"result":"solved"} または {"result":"followup","id":"f1"}'
       : 'JSONだけで答えてください：{"result":"solved","quote":"先生の言葉からそのまま抜き出した部分"} または {"result":"followup","id":"f1"}')
+  );
+}
+
+// 忘れたころの報告(B)の判定。もとのトークの解説を基準に、報告用の要点で判定する(解決は記録しない)
+export function reportPrompt(t: Talk, r: Report, text: string, teacherLines: string[]): string {
+  return (
+    "あなたは英語学習アプリの判定係です。ユーザーは「先生」役で、初心者の生徒に日本語で英語を教えています。以前に教えた内容を、生徒が忘れたころに質問しに来ました。先生の答えで、生徒の疑問が解決したかを判定してください。\n\n" +
+    "# 生徒の報告と質問\n" + r.report + "\n" + r.q + "\n\n# 正しい解説（判定の基準）\n" + t.hint + "\n\n" +
+    "# 解決の要点（言い方は自由。伝わっていれば解決）\n" + r.key + "\n\n" +
+    "# 追い質問の候補\nf1：" + r.f + "\n\n" +
+    "# 先生がこれまでに送った答え（古い順。合わせて判定する）\n" + teacherLines.map((m, n) => n + 1 + ". " + m).join("\n") + "\n\n" +
+    "決まり：\n- 要点が、言い方を変えてでも伝わっていれば solved。用語は使っていなくてよい。正しい英文の例で示していてもよい。\n- 解説にないことは求めない。\n- 先生が生徒に聞き返しているだけで、要点をまだ説明していないなら solved にしない。\n- 間違ったことを教えている、または要点が足りないなら followup（id は f1）。\n" +
+    QUOTE_ASK +
+    'JSONだけで答えてください：{"result":"solved","quote":"先生の言葉からそのまま抜き出した部分"} または {"result":"followup","id":"f1"}'
   );
 }
 

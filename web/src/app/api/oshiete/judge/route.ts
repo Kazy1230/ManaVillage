@@ -2,9 +2,10 @@
 import { getViewer } from "@/lib/auth";
 import { DAILY, JUDGE_LIMITS, TRIAL, dayKey } from "@/lib/oshiete/config";
 import { supabaseStore } from "@/lib/oshiete/guard";
-import { checkBefore, isFinalSolve, recordSolved } from "@/lib/oshiete/guard-logic";
-import { judgePrompt, keywordJudge, parseVerdict, type JudgeResponse } from "@/lib/oshiete/judge";
+import { checkBefore, checkReport, isFinalSolve, recordSolved } from "@/lib/oshiete/guard-logic";
+import { judgePrompt, keywordJudge, parseVerdict, reportPrompt, type JudgeResponse } from "@/lib/oshiete/judge";
 import { checkQuote } from "@/lib/oshiete/quote-thanks";
+import { REPORTS } from "@/lib/oshiete/reports";
 import { anonId, askDeepSeek, clientIp, underLimits } from "@/lib/oshiete/server";
 import type { Stage } from "@/lib/oshiete/state";
 import { TALKS } from "@/lib/oshiete/talks";
@@ -12,7 +13,7 @@ import { TALKS } from "@/lib/oshiete/talks";
 const MAX_TEXT = 1000;
 
 export async function POST(request: Request) {
-  let body: { i?: unknown; stage?: unknown; text?: unknown; teacher?: unknown };
+  let body: { i?: unknown; stage?: unknown; text?: unknown; teacher?: unknown; report?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -26,17 +27,27 @@ export async function POST(request: Request) {
   if (!t || !text || (stage === "mistake" && !t.mistake)) return Response.json({ error: "bad request" }, { status: 400 });
 
   const viewer = await getViewer();
+  // 忘れたころの報告(B)への答え:ログインした人で、サーバーの記録でそのトークが解決ずみのときだけ受ける。解決は記録しない。
+  // AI の回数の上限は、ふつうの判定と同じに数える
+  const report = body.report === true ? REPORTS[i] : undefined;
+  if (body.report === true) {
+    if (!viewer) return Response.json({ error: "login required" }, { status: 403 });
+    if (!report || stage === "mistake") return Response.json({ error: "bad request" }, { status: 400 });
+    const gate = await checkReport(supabaseStore, viewer.id, i, dayKey());
+    if (!gate.ok) return Response.json({ error: "closed", reason: gate.reason }, { status: 403 });
+  }
   // ログインしていない人は、体験版の3トークだけ
   if (!viewer && i >= TRIAL) return Response.json({ error: "login required" }, { status: 403 });
 
   // ログインした人は、サーバーの記録で「今日この質問に答えてよいか」を調べる(ブラウザの進み具合は信用しない。AI を呼ぶ前に止める)
   const today = dayKey();
-  if (viewer) {
+  if (viewer && !report) {
     const gate = await checkBefore(supabaseStore, viewer.id, i, today, TALKS.length, DAILY);
     if (!gate.ok) return Response.json({ error: "closed", reason: gate.reason }, { status: 403 });
   }
   // 返事を返す。解決が確定するときは、サーバーに記録する(記録できなかったら、解決にしない)
   const respond = async (res: JudgeResponse): Promise<Response> => {
+    if (report) return Response.json(res);
     if (viewer && res.result === "solved" && isFinalSolve(!!t.mistake, stage)) {
       const rec = await recordSolved(supabaseStore, viewer.id, i, today);
       if (!rec.ok) return Response.json({ error: "closed", reason: rec.reason }, { status: 403 });
@@ -44,7 +55,9 @@ export async function POST(request: Request) {
     return Response.json(res);
   };
 
-  const fallback = (note: string): Promise<Response> => respond({ ...keywordJudge(t, stage, text), note });
+  // 報告のときの簡易判定は、報告用の言葉で見る(報告の文に入っている言葉では、○にしない)
+  const judged = report ? { ...t, kw: report.kw, q: [report.report, report.q], mistake: undefined } : t;
+  const fallback = (note: string): Promise<Response> => respond({ ...keywordJudge(judged, stage, text), note });
 
   const ip = await clientIp();
   const who = viewer ? { key: `user:${viewer.id}`, limit: JUDGE_LIMITS.user } : { key: `anon:${await anonId()}`, limit: JUDGE_LIMITS.anon };
@@ -54,11 +67,11 @@ export async function POST(request: Request) {
 
   try {
     const lines = teacher.length ? teacher : [text];
-    const raw = await askDeepSeek(judgePrompt(t, stage, text, lines));
+    const raw = await askDeepSeek(report ? reportPrompt(t, report, text, lines) : judgePrompt(t, stage, text, lines));
     const verdict = parseVerdict(raw, stage);
     if (verdict) {
       // 引用(quote)は、解決が確定するときだけ。先生が実際に送った言葉に入っているものだけ使う(だめなら固定のお礼)
-      const quote = verdict.result === "solved" && isFinalSolve(!!t.mistake, stage) ? checkQuote((raw as { quote?: unknown }).quote, lines) : undefined;
+      const quote = verdict.result === "solved" && (report || isFinalSolve(!!t.mistake, stage)) ? checkQuote((raw as { quote?: unknown }).quote, lines) : undefined;
       return respond({ ...verdict, ...(quote ? { quote } : {}) } satisfies JudgeResponse);
     }
     return fallback("AIの判定がうまく読めなかったので、言葉で簡易判定しました");

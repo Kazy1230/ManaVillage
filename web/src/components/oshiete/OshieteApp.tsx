@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { DAILY, HINT_VIDEOS, OSHIETE_LOCAL_KEY, TRIAL, dayKey } from "@/lib/oshiete/config";
 import { keywordJudge, type JudgeResponse } from "@/lib/oshiete/judge";
 import { quoteThanks } from "@/lib/oshiete/quote-thanks";
+import { REPORTS, rollReport } from "@/lib/oshiete/reports";
 import { doneCount, freshState, normalizeState, type Msg, type OshieteState } from "@/lib/oshiete/state";
 import { PEOPLE, PHASES, TALKS, type Talk, type Who } from "@/lib/oshiete/talks";
 import { IconBack, IconBulb, IconCheck, IconMsg, IconNext, IconSend, IconStar, IconX } from "./icons";
@@ -24,6 +25,7 @@ const BLOCKED: Record<string, string> = {
   limit: "今日の質問はここまでです。明日の朝7時に、また届きます",
   solved: "このトークは、もう解決しています",
   order: "このトークは、まだ開けません",
+  unsolved: "この報告には、今は答えられません",
 };
 
 type Modal = null | "login" | "review";
@@ -40,6 +42,8 @@ type UI = {
   confirmReset: boolean;
   // お礼で、アイコンがはねて光っているトークの番号(-1 はなし)
   glow: number;
+  // 開いているチャットが、忘れたころの報告か(S.rep)
+  rep: boolean;
   modal: Modal;
 };
 
@@ -61,6 +65,13 @@ function loadLocal(): OshieteState | null {
 function rolled(s: OshieteState): { s: OshieteState; fresh: boolean } {
   const today = dayKey();
   return s.day === today ? { s, fresh: false } : { s: { ...s, day: today, dayCount: 0 }, fresh: true };
+}
+
+// ログインした人は、1日のはじめに、忘れたころの報告を出すか決める(同じ日は1回だけ。予告はしない)
+function withReport(s: OshieteState, loggedIn: boolean): OshieteState {
+  if (!loggedIn) return s;
+  const r = rollReport(s.rep, s.done, s.solvedAt, dayKey(), Date.now(), Math.random);
+  return r === s.rep ? s : { ...s, rep: r };
 }
 
 // 3トーク解決したあとに出すポップアップ
@@ -103,6 +114,7 @@ export default function OshieteApp({ viewer, saved, devTools }: { viewer: { nick
   const [init] = useState(() => {
     const base = (loggedIn ? saved ?? loadLocal() : loadLocal()) ?? freshState();
     const r = rolled(base);
+    r.s = withReport(r.s, loggedIn);
     const deep = deepLink(r.s, loggedIn);
     const s = deep && deep.k >= 0 && !r.s.qtime[deep.k] ? { ...r.s, qtime: { ...r.s.qtime, [deep.k]: now() } } : r.s;
     return { s, fresh: r.fresh, upload: loggedIn && !saved, deep };
@@ -110,7 +122,7 @@ export default function OshieteApp({ viewer, saved, devTools }: { viewer: { nick
   const [S, setS] = useState<OshieteState>(init.s);
   const [ui, setUi] = useState<UI>(() => ({
     view: init.deep ? (init.deep.k >= 0 ? "chat" : "list") : "top", cur: init.deep?.k ?? -1,
-    judging: {}, note: {}, hint: false, leaving: -1, fresh: init.fresh, bump: false, showDone: false, confirmReset: false, glow: -1,
+    judging: {}, note: {}, hint: false, leaving: -1, fresh: init.fresh, bump: false, showDone: false, confirmReset: false, glow: -1, rep: false,
     modal: modalFor(init.s, loggedIn),
   }));
   const [draft, setDraft] = useState(init.deep?.a ?? "");
@@ -158,17 +170,17 @@ export default function OshieteApp({ viewer, saved, devTools }: { viewer: { nick
     const id = setInterval(() => {
       const r = rolled(sRef.current);
       if (r.fresh) {
-        setS(r.s);
+        setS(withReport(r.s, loggedIn));
         setUi((u) => ({ ...u, fresh: true }));
       }
     }, 60_000);
     return () => clearInterval(id);
-  }, []);
+  }, [loggedIn]);
 
   // トークの一番下を見せる
   useEffect(() => {
     if (msgs.current) msgs.current.scrollTop = msgs.current.scrollHeight;
-  }, [S.conv, ui.cur, ui.view, ui.judging]);
+  }, [S.conv, S.rep.conv, ui.cur, ui.view, ui.judging]);
 
   // ヒントを Esc で閉じる
   useEffect(() => {
@@ -180,15 +192,15 @@ export default function OshieteApp({ viewer, saved, devTools }: { viewer: { nick
     return () => document.removeEventListener("keydown", onKey);
   }, [ui.hint]);
 
-  const go = (patch: Partial<UI>) => setUi((u) => ({ ...u, confirmReset: false, fresh: patch.view === "list" ? u.fresh : false, ...patch }));
+  const go = (patch: Partial<UI>) => setUi((u) => ({ ...u, confirmReset: false, fresh: patch.view === "list" ? u.fresh : false, rep: false, ...patch }));
 
   // ---------- 判定 ----------
   // ログインした人は、解決の判定と記録をサーバーに任せる(ブラウザの手元の判定では解決にしない)。
   // サーバーが断ったとき(今日の分は終わり・解決ずみ・順番がちがう)と、つながらなかったときは blocked を返す
-  async function judge(i: number, stage: "q" | "mistake", text: string, teacher: string[]): Promise<JudgeResponse | { blocked: string }> {
+  async function judge(i: number, stage: "q" | "mistake", text: string, teacher: string[], report = false): Promise<JudgeResponse | { blocked: string }> {
     const t = TALKS[i];
     try {
-      const res = await fetch("/api/oshiete/judge", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ i, stage, text, teacher }) });
+      const res = await fetch("/api/oshiete/judge", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ i, stage, text, teacher, ...(report ? { report: true } : {}) }) });
       if (res.ok) return (await res.json()) as JudgeResponse;
       if (loggedIn && res.status === 403) {
         const body = (await res.json().catch(() => ({}))) as { reason?: string };
@@ -248,6 +260,57 @@ export default function OshieteApp({ viewer, saved, devTools }: { viewer: { nick
       const next = pick >= 0 ? say(s, i, t.f[pick]) : say(s, i, PEOPLE[t.who].nudge);
       return pick >= 0 ? { ...next, used: { ...s.used, [i]: [...used, pick] } } : next;
     });
+  }
+
+  // ---------- 忘れたころの報告(B) ----------
+  const sayRep = (s: OshieteState, text: string, me = false): OshieteState => ({ ...s, rep: { ...s.rep, conv: [...s.rep.conv, { me, text, time: now() }] } });
+
+  // 報告への答え。判定はサーバー(解決ずみのトークだけ受ける)。解決の記録も、1日の数も変えない
+  async function sendReport() {
+    const i = S.rep.open;
+    const r = i === undefined ? undefined : REPORTS[i];
+    const text = draft.trim();
+    if (i === undefined || !r || !text || ui.judging[i] || S.rep.fin) return;
+    setDraft("");
+    const teacher = [...S.rep.conv.filter((m) => m.me).map((m) => m.text), text];
+    setS((s) => sayRep(s, text, true));
+    setUi((u) => ({ ...u, judging: { ...u.judging, [i]: true }, note: { ...u.note, [i]: "" } }));
+    const started = Date.now();
+    const got = await judge(i, "q", text, teacher, true);
+    const wait = 1200 - (Date.now() - started);
+    if (wait > 0) await new Promise((res) => setTimeout(res, wait));
+    if ("blocked" in got) {
+      setUi((u) => ({ ...u, judging: { ...u.judging, [i]: false }, note: { ...u.note, [i]: got.blocked } }));
+      setS((s) => ({ ...s, rep: { ...s.rep, conv: s.rep.conv.slice(0, -1) } }));
+      setDraft((d) => d || text);
+      return;
+    }
+    setUi((u) => ({ ...u, judging: { ...u.judging, [i]: false }, note: { ...u.note, [i]: got.note ?? "" } }));
+    if (got.result === "solved") return solveReport(i, got.quote);
+    // まだのとき:追い質問 → それでもまだなら、ヒントを見るようにお願いする
+    setS((s) => {
+      if (s.rep.asked) return sayRep(s, PEOPLE[TALKS[i].who].nudge);
+      const next = sayRep(s, r.f);
+      return { ...next, rep: { ...next.rep, asked: true } };
+    });
+  }
+
+  // 報告が解決したとき:お礼(Aと同じ)を出して、少しあとに閉じる。もう出ない(done に入れる)
+  function solveReport(i: number, quote?: string) {
+    const who = TALKS[i].who;
+    const quoted = quote ? quoteThanks(who, quote) : null;
+    setS((s) => {
+      const next = sayRep(s, quoted ?? PEOPLE[who].thanks);
+      return { ...next, rep: { ...next.rep, done: [...s.rep.done, i], fin: true } };
+    });
+    if (quoted) {
+      setUi((u) => ({ ...u, glow: i }));
+      setTimeout(() => setUi((u) => (u.glow === i ? { ...u, glow: -1 } : u)), 2600);
+    }
+    setTimeout(() => {
+      setS((s) => (s.rep.open === i ? { ...s, rep: { ...s.rep, open: undefined, fin: undefined, conv: [], asked: false, time: undefined } } : s));
+      setUi((u) => (u.view === "chat" && u.rep ? { ...u, view: "list", hint: false, rep: false } : u));
+    }, quoted ? 3800 : 1700);
   }
 
   // 「ありがとう」を出した瞬間に解決を記録する(そのあとは送れない。読み込み直しても解決のまま)。
@@ -356,6 +419,22 @@ export default function OshieteApp({ viewer, saved, devTools }: { viewer: { nick
             <button type="button" className="ghost" onClick={() => { setS((s) => ({ ...s, dayCount: 0 })); go({ fresh: true }); }}>
               テスト用：次の日にする
             </button>
+            {loggedIn && (
+              <button
+                type="button"
+                className="ghost"
+                onClick={() =>
+                  setS((s) => {
+                    // 解決ずみのトークを3日前に解決したことにして、報告を必ず出す
+                    const solvedAt = { ...s.solvedAt };
+                    for (const k of Object.keys(s.done)) solvedAt[k] = Date.now() - 3 * 86400000;
+                    return { ...s, solvedAt, rep: rollReport({ ...s.rep, checked: undefined }, s.done, solvedAt, dayKey(), Date.now(), () => 0) };
+                  })
+                }
+              >
+                テスト用：報告を出す
+              </button>
+            )}
             <button type="button" className="ghost" onClick={() => setUi((u) => ({ ...u, confirmReset: true }))}>テスト用：はじめからやり直す</button>
           </div>
         )}
@@ -430,6 +509,7 @@ export default function OshieteApp({ viewer, saved, devTools }: { viewer: { nick
         </div>
         <div className="list">
           {arrive && <div className="toast" role="status"><span><IconMsg />新しい質問が届きました</span></div>}
+          {loggedIn && S.rep.open !== undefined && !S.rep.fin && REPORTS[S.rep.open] && reportRow(S.rep.open)}
           {shown.map((k) => {
             const t = TALKS[k];
             const p = PEOPLE[t.who];
@@ -474,6 +554,33 @@ export default function OshieteApp({ viewer, saved, devTools }: { viewer: { nick
     );
   }
 
+  // 一覧のいちばん上に出す「報告」(忘れたころに、生徒が報告に来た)
+  function reportRow(k: number) {
+    const t = TALKS[k];
+    const p = PEOPLE[t.who];
+    const conv = S.rep.conv;
+    const answered = conv.some((m) => m.me);
+    const last = conv.length ? conv[conv.length - 1].text : REPORTS[k].q;
+    return (
+      <div key={"report-" + k} className="row">
+        <button type="button" className="talk report pad" onClick={() => openReport(k)}>
+          <Avatar who={t.who} size={54} />
+          <span className="mid">
+            <span className="who"><b>{p.name}</b><span className="rbadge">報告</span><span className="topic">{t.topic}</span></span>
+            <span className="last">{last}</span>
+          </span>
+          <span className="side"><span>{S.rep.time ?? ""}</span>{!answered && <span className="unread" aria-label="未回答" />}</span>
+        </button>
+      </div>
+    );
+  }
+
+  function openReport(k: number) {
+    if (ui.leaving >= 0) return;
+    if (!S.rep.time) setS((s) => ({ ...s, rep: { ...s.rep, time: now() } }));
+    go({ view: "chat", cur: k, hint: false, rep: true });
+  }
+
   function openTalk(k: number) {
     if (ui.leaving >= 0) return;
     // 生徒の質問の時刻:はじめて開いたときに記録する(先生の返事より後の時刻に見えないように)
@@ -482,20 +589,25 @@ export default function OshieteApp({ viewer, saved, devTools }: { viewer: { nick
   }
 
   function chatView() {
-    const i = ui.cur;
+    // 忘れたころの報告のチャットか(いつものトークとは別の会話。S.rep に持つ)
+    const ro = S.rep.open;
+    const R = ui.rep && ro !== undefined ? REPORTS[ro] : undefined;
+    const i = R && ro !== undefined ? ro : ui.cur;
     const t = TALKS[i];
     const p = PEOPLE[t.who];
-    const solved = !!S.done[i];
+    const solved = R ? !!S.rep.fin : !!S.done[i];
     const busy = !!ui.judging[i];
-    const qt = S.qtime[i] ?? now();
-    const list: Msg[] = [...t.q.map((q) => ({ me: false, text: q, time: qt })), ...(S.conv[i] ?? [])];
+    const qt = (R ? S.rep.time : S.qtime[i]) ?? now();
+    const list: Msg[] = R
+      ? [{ me: false, text: R.report, time: qt }, { me: false, text: R.q, time: qt }, ...S.rep.conv]
+      : [...t.q.map((q) => ({ me: false, text: q, time: qt })), ...(S.conv[i] ?? [])];
     const lastStudent = list.map((m) => m.me).lastIndexOf(false);
     return (
       <div className="view">
         <div className="bar pad">
           <button type="button" className="iconbtn" aria-label="トーク選択にもどる" onClick={() => go({ view: "list", hint: false })}><IconBack /></button>
           <Avatar who={t.who} size={40} shine={ui.glow === i} />
-          <div className="t"><b>{p.name}</b><span className="two">{t.topic}</span></div>
+          <div className="t"><b>{p.name}{R && <span className="rbadge">報告</span>}</b><span className="two">{t.topic}</span></div>
           <button type="button" className="hintbtn" onClick={() => setUi((u) => ({ ...u, hint: true }))}><IconBulb />ヒント</button>
         </div>
         <div className="msgs pad" ref={msgs}>
@@ -508,7 +620,7 @@ export default function OshieteApp({ viewer, saved, devTools }: { viewer: { nick
             ),
           )}
           {busy && <div className="m"><Avatar who={t.who} size={36} /><span className="dots" aria-label="生徒が考えています"><i /><i /><i /></span></div>}
-          {solved && <span className="solved"><IconCheck />このトピックは解決しました</span>}
+          {solved && <span className="solved"><IconCheck />{R ? "この報告に答えました" : "このトピックは解決しました"}</span>}
           {ui.note[i] && <span className="note">{ui.note[i]}</span>}
         </div>
         <div className="compose pad">
@@ -518,7 +630,7 @@ export default function OshieteApp({ viewer, saved, devTools }: { viewer: { nick
             ref={box}
             rows={1}
             value={draft}
-            placeholder={solved ? "解決しました" : busy ? "生徒が考えています…" : "先生として答えよう…"}
+            placeholder={solved ? (R ? "答えました" : "解決しました") : busy ? "生徒が考えています…" : "先生として答えよう…"}
             disabled={solved || busy}
             onChange={(e) => {
               setDraft(e.target.value);
@@ -529,11 +641,11 @@ export default function OshieteApp({ viewer, saved, devTools }: { viewer: { nick
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) {
                 e.preventDefault();
-                void send();
+                void (R ? sendReport() : send());
               }
             }}
           />
-          <button type="button" className="send" aria-label="送る" disabled={solved || busy} onClick={() => void send()}><IconSend /></button>
+          <button type="button" className="send" aria-label="送る" disabled={solved || busy} onClick={() => void (R ? sendReport() : send())}><IconSend /></button>
         </div>
         {ui.hint && <HintSheet t={t} onClose={() => setUi((u) => ({ ...u, hint: false }))} />}
       </div>

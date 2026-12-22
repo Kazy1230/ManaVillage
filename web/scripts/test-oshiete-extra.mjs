@@ -2,6 +2,8 @@
 import assert from "node:assert/strict";
 import { TALKS } from "../src/lib/oshiete/talks.ts";
 import { judgePrompt, keywordJudge, parseVerdict } from "../src/lib/oshiete/judge.ts";
+import { REPORTS, REPORT_CHANCE, emptyReports, normalizeReports, rollReport } from "../src/lib/oshiete/reports.ts";
+import { checkReport } from "../src/lib/oshiete/guard-logic.ts";
 import { QUOTE_THANKS, checkQuote, quoteThanks } from "../src/lib/oshiete/quote-thanks.ts";
 
 let n = 0;
@@ -79,5 +81,136 @@ await test("A: わざと間違いのあるトークの1段目の判定には、q
   assert.ok(judgePrompt(TALKS[withMistake], "mistake", "直し", ["答え", "直し"]).includes('"quote"'));
 });
 
-// (B のテストは下に続く)
+// ---------- B:忘れたころの報告 ----------
+const DAY_MS = 86400000;
+const NOW = Date.parse("2026-12-23T00:00:00Z");
+const TODAY = "2026-12-23";
+const days = (d) => new Date(Date.parse(TODAY + "T00:00:00Z") - d * DAY_MS).toISOString().slice(0, 10);
+const ago = (d) => NOW - d * DAY_MS;
+const always = () => 0; // 1/2 の抽せんに必ず当たる
+const never = () => 0.99; // 1/2 の抽せんに必ず外れる
+
+await test("B: セリフは、フェーズ1の10本(0〜9番)。報告・質問・要点・追い質問・言葉がそろい、トークの番号と合う", () => {
+  assert.deepEqual(Object.keys(REPORTS).map(Number), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  for (const [k, r] of Object.entries(REPORTS)) {
+    assert.ok(TALKS[k], k);
+    for (const f of ["report", "q", "key", "f"]) assert.ok(r[f] && r[f].length > 3, `${k}.${f}`);
+    assert.ok(r.kw.length >= 2, k);
+  }
+  assert.equal(REPORTS[0].report, "先生！英作文で I like music. って書いたら、花丸もらった！ぼくの時代きた！");
+  assert.equal(REPORTS[2].report.startsWith("ご報告です。"), true);
+});
+await test("B: 解決から2日たっていないトークは、出ない。2日たてば出る(ちょうど2日も出る)", () => {
+  const r = rollReport(emptyReports(), { 0: true }, { 0: ago(1.9) }, TODAY, NOW, always);
+  assert.equal(r.open, undefined);
+  assert.equal(r.checked, TODAY);
+  assert.equal(rollReport(emptyReports(), { 0: true }, { 0: ago(2) }, TODAY, NOW, always).open, 0);
+});
+await test("B: 開いている報告が1件あるときは、次を出さない(答えるまで残る)", () => {
+  const open = { ...emptyReports(), open: 3, last: days(5), time: "10:00" };
+  const r = rollReport(open, { 0: true, 1: true, 3: true }, { 0: ago(9), 1: ago(9), 3: ago(9) }, TODAY, NOW, always);
+  assert.equal(r.open, 3);
+  assert.equal(r.last, days(5)); // 新しく出していない
+});
+await test("B: 前の報告から3日あいたら、運が悪くても必ず出る。2日なら運しだい(1/2)", () => {
+  const done = { 0: true, 1: true };
+  const at = { 0: ago(9), 1: ago(9) };
+  assert.notEqual(rollReport({ ...emptyReports(), last: days(3) }, done, at, TODAY, NOW, never).open, undefined);
+  assert.notEqual(rollReport({ ...emptyReports(), last: days(10) }, done, at, TODAY, NOW, never).open, undefined);
+  assert.equal(rollReport({ ...emptyReports(), last: days(2) }, done, at, TODAY, NOW, never).open, undefined);
+  assert.notEqual(rollReport({ ...emptyReports(), last: days(2) }, done, at, TODAY, NOW, always).open, undefined);
+  assert.equal(REPORT_CHANCE, 0.5);
+});
+await test("B: 1日に1回だけ引く(同じ日に開き直しても、引き直さない)", () => {
+  const done = { 0: true };
+  const at = { 0: ago(9) };
+  const first = rollReport(emptyReports(), done, at, TODAY, NOW, never); // 外れ
+  assert.equal(first.open, undefined);
+  assert.equal(rollReport(first, done, at, TODAY, NOW, always), first); // 同じ日は何も起きない
+  assert.equal(rollReport(first, done, at, "2026-12-24", NOW + DAY_MS, always).open, 0); // 次の日は引く
+});
+await test("B: 同じトークの報告は1回だけ(答え終わったものは出ない)。ほかに候補がなければ出ない", () => {
+  const rep = { ...emptyReports(), done: [0] };
+  assert.equal(rollReport(rep, { 0: true }, { 0: ago(9) }, TODAY, NOW, always).open, undefined);
+  assert.equal(rollReport(rep, { 0: true, 1: true }, { 0: ago(9), 1: ago(9) }, TODAY, NOW, always).open, 1);
+});
+await test("B: 解決していないトーク・報告のセリフがないトーク(10番〜)は出ない", () => {
+  assert.equal(rollReport(emptyReports(), { 0: false }, {}, TODAY, NOW, always).open, undefined);
+  assert.equal(rollReport(emptyReports(), { 10: true, 40: true }, { 10: ago(9), 40: ago(9) }, TODAY, NOW, always).open, undefined);
+});
+await test("B: 前から解決ずみの人(solvedAt がない)にも出る", () => {
+  assert.equal(rollReport(emptyReports(), { 4: true }, {}, TODAY, NOW, always).open, 4);
+});
+await test("B: 全部解決した人・今日の3つが終わった人にも出る(出るかどうかは、1日の数や全部の解決に関係しない)", () => {
+  const all = Object.fromEntries(TALKS.map((_, k) => [k, true]));
+  const r = rollReport(emptyReports(), all, {}, TODAY, NOW, always);
+  assert.ok(r.open !== undefined && r.open >= 0 && r.open <= 9);
+});
+await test("B: 候補が複数あるときは、乱数で1件だけ選ぶ", () => {
+  const all = Object.fromEntries(Array.from({ length: 10 }, (_, k) => [k, true]));
+  const pick = (x) => {
+    let n = 0;
+    return rollReport(emptyReports(), all, {}, TODAY, NOW, () => (n++ === 0 ? 0 : x)).open;
+  };
+  assert.equal(pick(0), 0);
+  assert.equal(pick(0.55), 5);
+  assert.equal(pick(0.999), 9);
+});
+await test("B: 古い保存(rep がない)・こわれた保存を読んでも、こわれない", () => {
+  assert.deepEqual(normalizeReports(undefined), emptyReports());
+  assert.deepEqual(normalizeReports(null), emptyReports());
+  assert.deepEqual(normalizeReports("x"), emptyReports());
+  assert.deepEqual(normalizeReports([]), emptyReports());
+  const bad = normalizeReports({ open: 99, done: [1, "a", 1, 77, 2.5], last: "昨日", checked: 5, conv: [1, { me: "yes" }, { me: true, text: "ok", time: "9:00" }], asked: "yes" });
+  assert.deepEqual(bad, { done: [1], conv: [], asked: false });
+  const good = normalizeReports({ open: 2, done: [0], last: "2026-12-20", checked: "2026-12-23", time: "10:05", conv: [{ me: true, text: "to でつなぐ", time: "10:06" }], asked: true });
+  assert.equal(good.open, 2);
+  assert.equal(good.conv.length, 1);
+  assert.equal(good.asked, true);
+});
+await test("B: お礼まで終わった報告(fin)や、答え終わったトークが open のままの保存は、閉じたものとして読む", () => {
+  const a = normalizeReports({ open: 2, fin: true, done: [2], conv: [{ me: true, text: "x", time: "1:00" }], asked: true });
+  assert.equal(a.open, undefined);
+  assert.deepEqual(a.conv, []);
+  assert.deepEqual(a.done, [2]);
+  assert.equal(normalizeReports({ open: 2, done: [2] }).open, undefined);
+});
+
+// 報告の判定(判定 API の report:true)は、サーバーの記録で解決ずみのトークだけ受け、記録は変えない
+function memoryStore(solvedIdx) {
+  const rows = new Map(solvedIdx.map((i) => [`u:${i}`, "2026-12-20"]));
+  const calls = [];
+  return {
+    rows,
+    calls,
+    async load(user, day) {
+      calls.push("load");
+      const mine = [...rows.entries()].filter(([k]) => k.startsWith(user + ":"));
+      return { solved: new Set(mine.map(([k]) => Number(k.split(":")[1]))), today: mine.filter(([, d]) => d === day).length };
+    },
+    async record() {
+      calls.push("record");
+      return "ok";
+    },
+  };
+}
+await test("B: 報告の判定は、サーバーの記録で解決ずみのトークだけ受ける。解決していないトークは断る", async () => {
+  const s = memoryStore([0, 1]);
+  assert.deepEqual(await checkReport(s, "u", 0, TODAY), { ok: true });
+  assert.deepEqual(await checkReport(s, "u", 5, TODAY), { ok: false, reason: "unsolved" });
+  // 別の人の記録では受けない
+  assert.deepEqual(await checkReport(s, "other", 0, TODAY), { ok: false, reason: "unsolved" });
+});
+await test("B: 報告の判定は、解決の記録も、1日の数も変えない(読むだけ)", async () => {
+  const s = memoryStore([0, 1]);
+  const before = JSON.stringify([...s.rows]);
+  for (let n = 0; n < 5; n++) await checkReport(s, "u", 0, TODAY);
+  assert.equal(JSON.stringify([...s.rows]), before);
+  assert.equal(s.calls.includes("record"), false);
+  assert.equal((await s.load("u", TODAY)).today, 0);
+});
+await test("B: 記録が読めないとき(表がまだない)は、ほかの守りと同じく止めない", async () => {
+  assert.deepEqual(await checkReport({ load: async () => null, record: async () => null }, "u", 0, TODAY), { ok: true, failOpen: true });
+});
+
 console.log(`\n${n} tests passed`);

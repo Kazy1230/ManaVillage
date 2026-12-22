@@ -10,7 +10,7 @@ export type Store = {
   // 解決を1件記録する(人ごとに順番に処理され、上限を超えない)。記録できなかったときは null
   record(userId: string, index: number, day: string): Promise<Recorded | null>;
 };
-export type Gate = { ok: true; failOpen?: boolean } | { ok: false; reason: "solved" | "limit" | "order" };
+export type Gate = { ok: true; failOpen?: boolean } | { ok: false; reason: "solved" | "limit" | "order" | "unsolved" };
 
 // 今日まだ答えられる質問の番号(アプリの一覧と同じ:解決していないトークを前から、今日の残りの数だけ)
 export function openFor(solved: ReadonlySet<number>, today: number, total: number, daily: number): number[] {
@@ -33,6 +33,14 @@ export async function checkBefore(store: Store, userId: string, index: number, d
 
 // 解決が確定する返事か。わざと間違いのある質問は、2段目(mistake)に解決したときだけ
 export const isFinalSolve = (hasMistake: boolean, stage: "q" | "mistake") => !hasMistake || stage === "mistake";
+
+// 忘れたころの報告(B)に答えてよいか:サーバーの記録で、そのトークが解決ずみのときだけ。
+// 読むだけで、何も記録しない(1日3つの数・解決の記録は変わらない)。記録が読めないときは、ほかの守りと同じく止めない
+export async function checkReport(store: Store, userId: string, index: number, day: string): Promise<Gate> {
+  const rec = await store.load(userId, day);
+  if (!rec) return { ok: true, failOpen: true };
+  return rec.solved.has(index) ? { ok: true } : { ok: false, reason: "unsolved" };
+}
 
 // 解決を記録する。上限・解決ずみで記録できなかったら ok:false(同時に何本も送られたときの穴をふさぐ)
 export async function recordSolved(store: Store, userId: string, index: number, day: string): Promise<Gate> {
