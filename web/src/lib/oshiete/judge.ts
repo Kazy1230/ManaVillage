@@ -4,7 +4,11 @@ import type { Stage } from "@/lib/oshiete/state";
 import type { Talk } from "@/lib/oshiete/talks";
 
 export type Verdict = { result: "solved" } | { result: "followup"; id: "f1" | "f2" } | { result: "retry" };
-export type JudgeResponse = Verdict & { note?: string };
+// quote:解決が確定したときの、先生の言葉からの抜き出し(サーバーで確かめたものだけ。なければお礼は固定の文)
+export type JudgeResponse = Verdict & { note?: string; quote?: string };
+
+const QUOTE_ASK =
+  "- solved のときは quote も入れる：先生が送った言葉の中で、生徒の疑問を解決する決め手になった部分を、1つのメッセージの中から一字一句そのまま抜き出す（4〜30字。言い換えない。改行や「」は含めない）\n";
 
 export function judgePrompt(t: Talk, stage: Stage, text: string, teacherLines: string[]): string {
   if (stage === "mistake" && t.mistake) {
@@ -12,8 +16,10 @@ export function judgePrompt(t: Talk, stage: Stage, text: string, teacherLines: s
       "あなたは英語学習アプリの判定係です。ユーザーは「先生」役で、初心者の生徒に日本語で英語を教えています。\n" +
       "生徒がわざと間違えた文を言いました。先生の返事が、その間違いを正しく直せているかを判定してください。\n\n" +
       "# 生徒の間違い\n" + t.mistake.t + "\n\n# 正しい直し方\n" + t.mistake.fix + "\n\n# 先生の返事\n" + text + "\n\n" +
-      "決まり：正しい英文を示しているか、何がどう違うかを正しく指摘していれば solved。間違いを認めてしまう、別の間違いを教える、直し方が書かれていない場合は retry。用語は使っていなくてよい。\n" +
-      'JSONだけで答えてください：{"result":"solved"} または {"result":"retry"}'
+      "# 先生がこれまでに送った答え（quote を選ぶ元。古い順）\n" + teacherLines.map((m, n) => n + 1 + ". " + m).join("\n") + "\n\n" +
+      "決まり：\n- 正しい英文を示しているか、何がどう違うかを正しく指摘していれば solved。間違いを認めてしまう、別の間違いを教える、直し方が書かれていない場合は retry。用語は使っていなくてよい。\n" +
+      QUOTE_ASK +
+      'JSONだけで答えてください：{"result":"solved","quote":"先生の言葉からそのまま抜き出した部分"} または {"result":"retry"}'
     );
   }
   return (
@@ -23,7 +29,10 @@ export function judgePrompt(t: Talk, stage: Stage, text: string, teacherLines: s
     "# 追い質問の候補\nf1：" + t.f[0] + "\nf2：" + t.f[1] + "\n\n" +
     "# 先生がこれまでに送った答え（古い順。合わせて判定する）\n" + teacherLines.map((m, n) => n + 1 + ". " + m).join("\n") + "\n\n" +
     "決まり：\n- 要点が、言い方を変えてでも全部伝わっていれば solved。主語・目的語などの用語は使っていなくてよい。正しい英文の例で示していてもよい。\n- 解説にないことは求めない。\n- 先生が生徒に聞き返しているだけで、要点をまだ説明していないなら solved にしない。\n- 間違ったことを教えている、または要点が足りないなら followup。足りない要点を一番引き出せる追い質問の id を選ぶ。\n" +
-    'JSONだけで答えてください：{"result":"solved"} または {"result":"followup","id":"f1"}'
+    (t.mistake ? "" : QUOTE_ASK) +
+    (t.mistake
+      ? 'JSONだけで答えてください：{"result":"solved"} または {"result":"followup","id":"f1"}'
+      : 'JSONだけで答えてください：{"result":"solved","quote":"先生の言葉からそのまま抜き出した部分"} または {"result":"followup","id":"f1"}')
   );
 }
 

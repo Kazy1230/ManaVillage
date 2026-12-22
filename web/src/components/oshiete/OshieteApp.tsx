@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { DAILY, HINT_VIDEOS, OSHIETE_LOCAL_KEY, TRIAL, dayKey } from "@/lib/oshiete/config";
 import { keywordJudge, type JudgeResponse } from "@/lib/oshiete/judge";
+import { quoteThanks } from "@/lib/oshiete/quote-thanks";
 import { doneCount, freshState, normalizeState, type Msg, type OshieteState } from "@/lib/oshiete/state";
 import { PEOPLE, PHASES, TALKS, type Talk, type Who } from "@/lib/oshiete/talks";
 import { IconBack, IconBulb, IconCheck, IconMsg, IconNext, IconSend, IconStar, IconX } from "./icons";
@@ -37,6 +38,8 @@ type UI = {
   bump: boolean;
   showDone: boolean;
   confirmReset: boolean;
+  // お礼で、アイコンがはねて光っているトークの番号(-1 はなし)
+  glow: number;
   modal: Modal;
 };
 
@@ -71,10 +74,10 @@ const say = (s: OshieteState, i: number, text: string, me = false): OshieteState
   conv: { ...s.conv, [i]: [...(s.conv[i] ?? []), { me, text, time: now() } satisfies Msg] },
 });
 
-function Avatar({ who, size }: { who: Who; size: number }) {
+function Avatar({ who, size, shine }: { who: Who; size: number; shine?: boolean }) {
   const p = PEOPLE[who];
   return (
-    <span className="av" aria-hidden="true" style={{ width: size, height: size, background: p.color }}>
+    <span className={shine ? "av shine" : "av"} aria-hidden="true" style={{ width: size, height: size, background: p.color }}>
       <Image src={`/oshiete/av_${who}.png`} alt="" width={size} height={size} />
     </span>
   );
@@ -107,7 +110,7 @@ export default function OshieteApp({ viewer, saved, devTools }: { viewer: { nick
   const [S, setS] = useState<OshieteState>(init.s);
   const [ui, setUi] = useState<UI>(() => ({
     view: init.deep ? (init.deep.k >= 0 ? "chat" : "list") : "top", cur: init.deep?.k ?? -1,
-    judging: {}, note: {}, hint: false, leaving: -1, fresh: init.fresh, bump: false, showDone: false, confirmReset: false,
+    judging: {}, note: {}, hint: false, leaving: -1, fresh: init.fresh, bump: false, showDone: false, confirmReset: false, glow: -1,
     modal: modalFor(init.s, loggedIn),
   }));
   const [draft, setDraft] = useState(init.deep?.a ?? "");
@@ -221,7 +224,7 @@ export default function OshieteApp({ viewer, saved, devTools }: { viewer: { nick
     setUi((u) => ({ ...u, judging: { ...u.judging, [i]: false }, note: { ...u.note, [i]: verdict.note ?? "" } }));
     // 別のトークや画面に移っていても、返事はこのトークに残す
     if (stage === "mistake") {
-      if (verdict.result === "solved") return solve(i);
+      if (verdict.result === "solved") return solve(i, verdict.quote);
       setS((s) => {
         const n = s.tries[i] ?? 0;
         const lines = PEOPLE[t.who].retry;
@@ -235,7 +238,7 @@ export default function OshieteApp({ viewer, saved, devTools }: { viewer: { nick
         setS((s) => ({ ...say(s, i, m), stage: { ...s.stage, [i]: "mistake" } }));
         return;
       }
-      return solve(i);
+      return solve(i, verdict.quote);
     }
     // 用意した追い質問(同じものは2回出さない)。2つとも出し終わったら、ヒントを見るように頼む
     const want = verdict.result === "followup" && verdict.id === "f2" ? 1 : 0;
@@ -247,9 +250,16 @@ export default function OshieteApp({ viewer, saved, devTools }: { viewer: { nick
     });
   }
 
-  // 「ありがとう」を出した瞬間に解決を記録する(そのあとは送れない。読み込み直しても解決のまま)
-  function solve(i: number) {
-    setS((s) => ({ ...say(s, i, PEOPLE[TALKS[i].who].thanks), done: { ...s.done, [i]: true }, solvedAt: { ...s.solvedAt, [i]: Date.now() }, dayCount: s.dayCount + 1 }));
+  // 「ありがとう」を出した瞬間に解決を記録する(そのあとは送れない。読み込み直しても解決のまま)。
+  // quote(先生の言葉からの引用。サーバーで確かめたもの)があれば、引用つきのお礼で、アイコンがはねて光る
+  function solve(i: number, quote?: string) {
+    const who = TALKS[i].who;
+    const quoted = quote ? quoteThanks(who, quote) : null;
+    setS((s) => ({ ...say(s, i, quoted ?? PEOPLE[who].thanks), done: { ...s.done, [i]: true }, solvedAt: { ...s.solvedAt, [i]: Date.now() }, dayCount: s.dayCount + 1 }));
+    if (quoted) {
+      setUi((u) => ({ ...u, glow: i }));
+      setTimeout(() => setUi((u) => (u.glow === i ? { ...u, glow: -1 } : u)), 2600);
+    }
     setTimeout(() => {
       // そのトークを開いたままのときだけ、一覧にもどって「解決！」を見せる
       let moved = false;
@@ -264,7 +274,7 @@ export default function OshieteApp({ viewer, saved, devTools }: { viewer: { nick
         setUi((u) => ({ ...u, leaving: -1, bump: true, modal: u.modal ?? modal }));
         setTimeout(() => setUi((u) => ({ ...u, bump: false })), 900);
       }, moved ? 1100 : 0);
-    }, 1700);
+    }, quoted ? 3800 : 1700);
   }
 
   // ---------- 画面 ----------
@@ -479,11 +489,12 @@ export default function OshieteApp({ viewer, saved, devTools }: { viewer: { nick
     const busy = !!ui.judging[i];
     const qt = S.qtime[i] ?? now();
     const list: Msg[] = [...t.q.map((q) => ({ me: false, text: q, time: qt })), ...(S.conv[i] ?? [])];
+    const lastStudent = list.map((m) => m.me).lastIndexOf(false);
     return (
       <div className="view">
         <div className="bar pad">
           <button type="button" className="iconbtn" aria-label="トーク選択にもどる" onClick={() => go({ view: "list", hint: false })}><IconBack /></button>
-          <Avatar who={t.who} size={40} />
+          <Avatar who={t.who} size={40} shine={ui.glow === i} />
           <div className="t"><b>{p.name}</b><span className="two">{t.topic}</span></div>
           <button type="button" className="hintbtn" onClick={() => setUi((u) => ({ ...u, hint: true }))}><IconBulb />ヒント</button>
         </div>
@@ -493,7 +504,7 @@ export default function OshieteApp({ viewer, saved, devTools }: { viewer: { nick
             m.me ? (
               <div key={n} className="m me"><div className="bub">{m.text}</div><time>既読　{m.time}</time></div>
             ) : (
-              <div key={n} className="m"><Avatar who={t.who} size={36} /><div className="col"><div className="bub">{m.text}</div><time>{m.time}</time></div></div>
+              <div key={n} className="m"><Avatar who={t.who} size={36} shine={ui.glow === i && n === lastStudent} /><div className="col"><div className="bub">{m.text}</div><time>{m.time}</time></div></div>
             ),
           )}
           {busy && <div className="m"><Avatar who={t.who} size={36} /><span className="dots" aria-label="生徒が考えています"><i /><i /><i /></span></div>}

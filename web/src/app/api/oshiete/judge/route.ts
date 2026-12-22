@@ -4,6 +4,7 @@ import { DAILY, JUDGE_LIMITS, TRIAL, dayKey } from "@/lib/oshiete/config";
 import { supabaseStore } from "@/lib/oshiete/guard";
 import { checkBefore, isFinalSolve, recordSolved } from "@/lib/oshiete/guard-logic";
 import { judgePrompt, keywordJudge, parseVerdict, type JudgeResponse } from "@/lib/oshiete/judge";
+import { checkQuote } from "@/lib/oshiete/quote-thanks";
 import { anonId, askDeepSeek, clientIp, underLimits } from "@/lib/oshiete/server";
 import type { Stage } from "@/lib/oshiete/state";
 import { TALKS } from "@/lib/oshiete/talks";
@@ -52,8 +53,14 @@ export async function POST(request: Request) {
   }
 
   try {
-    const verdict = parseVerdict(await askDeepSeek(judgePrompt(t, stage, text, teacher.length ? teacher : [text])), stage);
-    if (verdict) return respond(verdict satisfies JudgeResponse);
+    const lines = teacher.length ? teacher : [text];
+    const raw = await askDeepSeek(judgePrompt(t, stage, text, lines));
+    const verdict = parseVerdict(raw, stage);
+    if (verdict) {
+      // 引用(quote)は、解決が確定するときだけ。先生が実際に送った言葉に入っているものだけ使う(だめなら固定のお礼)
+      const quote = verdict.result === "solved" && isFinalSolve(!!t.mistake, stage) ? checkQuote((raw as { quote?: unknown }).quote, lines) : undefined;
+      return respond({ ...verdict, ...(quote ? { quote } : {}) } satisfies JudgeResponse);
+    }
     return fallback("AIの判定がうまく読めなかったので、言葉で簡易判定しました");
   } catch (e) {
     console.error("[oshiete judge]", e instanceof Error ? e.message : e);

@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:oshiete-guard": "node scripts/test-oshiete-guard.mjs"
+    "test:oshiete-guard": "node scripts/test-oshiete-guard.mjs",
+    "test:oshiete-extra": "node scripts/test-oshiete-extra.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
