@@ -182,10 +182,10 @@ export default function OshieteApp({ viewer, saved, devTools }: { viewer: { nick
   // ---------- 判定 ----------
   // ログインした人は、解決の判定と記録をサーバーに任せる(ブラウザの手元の判定では解決にしない)。
   // サーバーが断ったとき(今日の分は終わり・解決ずみ・順番がちがう)と、つながらなかったときは blocked を返す
-  async function judge(i: number, stage: "q" | "mistake", text: string, teacher: string[], conv: { me: boolean; text: string }[]): Promise<JudgeResponse | { blocked: string }> {
+  async function judge(i: number, stage: "q" | "mistake", text: string, teacher: string[]): Promise<JudgeResponse | { blocked: string }> {
     const t = TALKS[i];
     try {
-      const res = await fetch("/api/oshiete/judge", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ i, stage, text, teacher, conv }) });
+      const res = await fetch("/api/oshiete/judge", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ i, stage, text, teacher }) });
       if (res.ok) return (await res.json()) as JudgeResponse;
       if (loggedIn && res.status === 403) {
         const body = (await res.json().catch(() => ({}))) as { reason?: string };
@@ -204,12 +204,10 @@ export default function OshieteApp({ viewer, saved, devTools }: { viewer: { nick
     setDraft("");
     const stage = S.stage[i] ?? "q";
     const teacher = [...(S.conv[i] ?? []).filter((m) => m.me).map((m) => m.text), text];
-    // 生徒の質問から今の答えまでの会話(AI が生徒の返事を書くのに使う)
-    const conv = [...t.q.map((q) => ({ me: false, text: q })), ...(S.conv[i] ?? []).map((m) => ({ me: m.me, text: m.text })), { me: true, text }];
     setS((s) => say(s, i, text, true));
     setUi((u) => ({ ...u, judging: { ...u.judging, [i]: true }, note: { ...u.note, [i]: "" } }));
     const started = Date.now();
-    const got = await judge(i, stage, text, teacher, conv);
+    const got = await judge(i, stage, text, teacher);
     const wait = 1200 - (Date.now() - started);
     if (wait > 0) await new Promise((r) => setTimeout(r, wait));
     if ("blocked" in got) {
@@ -224,9 +222,7 @@ export default function OshieteApp({ viewer, saved, devTools }: { viewer: { nick
     // 別のトークや画面に移っていても、返事はこのトークに残す
     if (stage === "mistake") {
       if (verdict.result === "solved") return solve(i);
-      const reply = verdict.reply;
       setS((s) => {
-        if (reply) return say(s, i, reply);
         const n = s.tries[i] ?? 0;
         const lines = PEOPLE[t.who].retry;
         return { ...say(s, i, lines[n % lines.length]), tries: { ...s.tries, [i]: n + 1 } };
@@ -241,13 +237,7 @@ export default function OshieteApp({ viewer, saved, devTools }: { viewer: { nick
       }
       return solve(i);
     }
-    // AI が会話に合わせて書いた生徒の返事があれば、それを出す
-    const reply = verdict.reply;
-    if (reply) {
-      setS((s) => say(s, i, reply));
-      return;
-    }
-    // (AI が使えないとき)用意した追い質問(同じものは2回出さない)。2つとも出し終わったら、ヒントを見るように頼む
+    // 用意した追い質問(同じものは2回出さない)。2つとも出し終わったら、ヒントを見るように頼む
     const want = verdict.result === "followup" && verdict.id === "f2" ? 1 : 0;
     setS((s) => {
       const used = s.used[i] ?? [];

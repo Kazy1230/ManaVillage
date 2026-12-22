@@ -3,15 +3,15 @@ import { getViewer } from "@/lib/auth";
 import { DAILY, JUDGE_LIMITS, TRIAL, dayKey } from "@/lib/oshiete/config";
 import { supabaseStore } from "@/lib/oshiete/guard";
 import { checkBefore, isFinalSolve, recordSolved } from "@/lib/oshiete/guard-logic";
-import { judgePrompt, keywordJudge, parseReply, parseVerdict, type JudgeResponse, type Line } from "@/lib/oshiete/judge";
+import { judgePrompt, keywordJudge, parseVerdict, type JudgeResponse } from "@/lib/oshiete/judge";
 import { anonId, askDeepSeek, clientIp, underLimits } from "@/lib/oshiete/server";
 import type { Stage } from "@/lib/oshiete/state";
-import { PEOPLE, TALKS } from "@/lib/oshiete/talks";
+import { TALKS } from "@/lib/oshiete/talks";
 
 const MAX_TEXT = 1000;
 
 export async function POST(request: Request) {
-  let body: { i?: unknown; stage?: unknown; text?: unknown; teacher?: unknown; conv?: unknown };
+  let body: { i?: unknown; stage?: unknown; text?: unknown; teacher?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -22,13 +22,6 @@ export async function POST(request: Request) {
   const stage: Stage = body.stage === "mistake" ? "mistake" : "q";
   const text = typeof body.text === "string" ? body.text.trim().slice(0, MAX_TEXT) : "";
   const teacher = Array.isArray(body.teacher) ? body.teacher.filter((x): x is string => typeof x === "string").slice(-10).map((x) => x.slice(0, MAX_TEXT)) : [];
-  // これまでの会話(生徒の返事を書くのに使う。新しい方から20件まで)
-  const conv: Line[] = Array.isArray(body.conv)
-    ? body.conv
-        .filter((m): m is { me: unknown; text: string } => !!m && typeof m === "object" && typeof (m as { text?: unknown }).text === "string")
-        .slice(-20)
-        .map((m) => ({ me: m.me === true, text: m.text.slice(0, MAX_TEXT) }))
-    : [];
   if (!t || !text || (stage === "mistake" && !t.mistake)) return Response.json({ error: "bad request" }, { status: 400 });
 
   const viewer = await getViewer();
@@ -59,13 +52,8 @@ export async function POST(request: Request) {
   }
 
   try {
-    const p = PEOPLE[t.who];
-    const raw = await askDeepSeek(judgePrompt(t, stage, text, teacher.length ? teacher : [text], conv, { name: p.name, profile: p.profile }), { maxTokens: 200 });
-    const verdict = parseVerdict(raw, stage);
-    if (verdict) {
-      const reply = verdict.result === "solved" ? undefined : parseReply(raw);
-      return respond({ ...verdict, ...(reply ? { reply } : {}) });
-    }
+    const verdict = parseVerdict(await askDeepSeek(judgePrompt(t, stage, text, teacher.length ? teacher : [text])), stage);
+    if (verdict) return respond(verdict satisfies JudgeResponse);
     return fallback("AIの判定がうまく読めなかったので、言葉で簡易判定しました");
   } catch (e) {
     console.error("[oshiete judge]", e instanceof Error ? e.message : e);
