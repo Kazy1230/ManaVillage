@@ -13,7 +13,7 @@ export const OSHIETE_LOCAL_KEY = "oshiete-eigo-site-v1";
 export const HINT_VIDEOS: Record<string, string> = {
   SV: "v_X2yERKzsA", // 文の形1 S V
   SVO: "5aVrw4gUe4Y", // 文の形2 S V O
-  SVC: "l4UEpI8Reac", // 文の形3 S V C
+  SVC: "D_z3Qp0SEMA", // 文の形3 S V C
   SVOO: "EP3kgyVWzhU", // 文の形4 S V O O
   SVOC: "C5XCjiJY38M", // 文の形5 S V O C
   JITA: "", // 自動詞と他動詞

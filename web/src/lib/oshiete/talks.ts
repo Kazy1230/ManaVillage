@@ -166,7 +166,7 @@ export const TALKS: Talk[] = [
       "じゃあ I stayed at a hotel. の stay は何？これは泊まってるよね？",
       "じゃあ The door remained open. は？ドアも落ち着いてんの？"
     ],
-    "hint": "「泊まった」と読みたくなりますよね。stay は「そのまま、とどまる」と考えてみましょう。\n\nShe stayed at a hotel.（彼女はホテルに泊まった）← ホテルに、とどまった\nShe stayed calm.（彼女は落ち着いたままだった）← 落ち着いた状態に、とどまった\n\n場所にとどまれば「泊まる」になります。状態にとどまれば「〜のまま」です。stay の考え方は1つです。\n\nremain も同じです。\nThe door remained open.（ドアは開いたままだった）← 開いた状態に、とどまった"
+    "hint": "見るのは、動詞の後ろです。\n\nShe stayed at a hotel.（彼女はホテルに泊まった）← どこ？\nShe stayed calm.（彼女は落ち着いたままだった）← どんな状態？\n\n後ろが場所なら「泊まる」です。後ろが状態なら「〜のまま」です。\n\nremain も同じように使えます。\nThe door remained open.（ドアは開いたままだった）← どんな状態？"
   },
   {
     "ph": 1,
@@ -306,7 +306,7 @@ export const TALKS: Talk[] = [
       "では My bag is on the desk. は、どういう意味になりますか？",
       "では She is a teacher. のときは、イコールなんですか？"
     ],
-    "hint": "is は「いる・ある」だと考えてみましょう。\n\nShe is in the room.（彼女は部屋にいる）\nShe is happy.（彼女は幸せだ）← 幸せな状態でいる\nShe is a teacher.（彼女は先生だ）← 先生という立場でいる\n\n「どこにいるか」も「どんな状態でいるか」も、同じ is で言えます。だから「彼女＝部屋」と考えなくて大丈夫です。\n\n「いる」にあたる言葉なので、is や am は省けません。\nI am in Tokyo.（私は東京にいる）",
+    "hint": "見るのは、動詞の後ろです。\n\nShe is calm.（彼女は落ち着いている）← どんな状態？ → 彼女＝落ち着いた状態\nShe is a teacher.（彼女は先生だ）← どんな人？ → 彼女＝先生\nShe is in the room.（彼女は部屋にいる）← どこ？ → この is は「いる」\n\n後ろが場所のとき、is は「＝」ではなく「いる・ある」です。だから「彼女＝部屋」にはなりません。\n\n「いる」の is や am も省けません。\nI am in Tokyo.（私は東京にいる）",
     "mistake": {
       "t": "イコールでないなら be動詞は不要ですね。「私は東京にいます」は I in Tokyo. で合っていますか？",
       "fix": "I am in Tokyo.（be動詞は省けない。be動詞そのものが「いる・ある」の意味を持っている）",
