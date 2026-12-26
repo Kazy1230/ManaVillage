@@ -1,65 +1,97 @@
 // 判定のしくみ(サーバーとブラウザの両方で使う)。
-// AI(DeepSeek)に渡す文と、AI が使えないときの言葉の簡易判定は、Artifact 版と同じ
+// AI(DeepSeek)に渡す文は、テストプレイ版と同じ。AI が使えないときの言葉の簡易判定は、Artifact 版と同じ
 import type { Stage } from "@/lib/oshiete/state";
 import type { Report } from "@/lib/oshiete/reports";
 import type { Talk } from "@/lib/oshiete/talks";
 
-export type Verdict = { result: "solved" } | { result: "followup"; id: "f1" | "f2" } | { result: "retry" };
+// followup の id:f1・f2 は用意した追い質問、n は「まだ分からない」(PEOPLE の nudge)
+export type Verdict = { result: "solved" } | { result: "followup"; id: "f1" | "f2" | "n" } | { result: "retry" };
 // quote:解決が確定したときの、先生の言葉からの抜き出し(サーバーで確かめたものだけ。なければお礼は固定の文)
 export type JudgeResponse = Verdict & { note?: string; quote?: string };
+// 会話の1つのセリフ(me は先生)
+export type Line = { me: boolean; text: string };
 
-const QUOTE_ASK =
-  "- solved のときは quote も入れる：先生が送った言葉の中で、生徒の疑問を解決する決め手になった部分を、1つのメッセージの中から一字一句そのまま抜き出す（4〜30字。言い換えない。改行や「」は含めない）。" +
-  "それだけ読んでも意味が通る、ひとまとまりの言葉にする（文の途中や、単語の途中で切らない。最後の句読点は入れない）。短い答えなら、全部をそのまま使ってよい\n";
+// ---------- AI の判定 ----------
+// 文と合否の決め方の正本:おしえて英語課\企画チーム\tools\testplay\judge_prompt.js(judgePromptV2・judgeResultV2)。文を直すときは、両方を同じにする。
+// 考え方:用意した答えとの答え合わせではなく、会話を読んで「英語として正しいか」「聞いたことの答えになっているか」を考えさせる。
+// 生徒のセリフは AI に書かせない。AI は、用意したセリフのどれを出すかを選ぶだけ
 
-export function judgePrompt(t: Talk, stage: Stage, text: string, teacherLines: string[]): string {
-  if (stage === "mistake" && t.mistake) {
-    return (
-      "あなたは英語学習アプリの判定係です。ユーザーは「先生」役で、初心者の生徒に日本語で英語を教えています。\n" +
-      "生徒がわざと間違えた文を言いました。先生の返事が、その間違いを正しく直せているかを判定してください。\n\n" +
-      "# 生徒の間違い\n" + t.mistake.t + "\n\n# 正しい直し方\n" + t.mistake.fix + "\n\n# 先生の返事\n" + text + "\n\n" +
-      "# 先生がこれまでに送った答え（quote を選ぶ元。古い順）\n" + teacherLines.map((m, n) => n + 1 + ". " + m).join("\n") + "\n\n" +
-      "決まり：\n- 正しい英文を示しているか、何がどう違うかを正しく指摘していれば solved。間違いを認めてしまう、別の間違いを教える、直し方が書かれていない場合は retry。用語は使っていなくてよい。\n" +
-      QUOTE_ASK +
-      'JSONだけで答えてください：{"result":"solved","quote":"先生の言葉からそのまま抜き出した部分"} または {"result":"retry"}'
-    );
-  }
-  return (
-    "あなたは英語学習アプリの判定係です。ユーザーは「先生」役で、初心者の生徒の質問に日本語で答えています。先生の答えで、生徒の疑問が解決したかを判定してください。\n\n" +
-    "# 生徒の質問\n" + t.q.join("\n") + "\n\n# 正しい解説（判定の基準）\n" + t.hint + "\n\n" +
-    "# 解決の要点（言い方は自由。全部伝わっていれば解決）\n" + t.key.map((k, n) => "①②③"[n] + " " + k).join("\n") + "\n\n" +
-    "# 追い質問の候補\nf1：" + t.f[0] + "\nf2：" + t.f[1] + "\n\n" +
-    "# 先生がこれまでに送った答え（古い順。合わせて判定する）\n" + teacherLines.map((m, n) => n + 1 + ". " + m).join("\n") + "\n\n" +
-    "決まり：\n- 要点が、言い方を変えてでも全部伝わっていれば solved。主語・目的語などの用語は使っていなくてよい。正しい英文の例で示していてもよい。\n- 解説にないことは求めない。\n- 先生が生徒に聞き返しているだけで、要点をまだ説明していないなら solved にしない。\n- 間違ったことを教えている、または要点が足りないなら followup。足りない要点を一番引き出せる追い質問の id を選ぶ。\n" +
-    (t.mistake ? "" : QUOTE_ASK) +
-    (t.mistake
-      ? 'JSONだけで答えてください：{"result":"solved"} または {"result":"followup","id":"f1"}'
-      : 'JSONだけで答えてください：{"result":"solved","quote":"先生の言葉からそのまま抜き出した部分"} または {"result":"followup","id":"f1"}')
-  );
+// 忘れたころの報告(B)を、ふつうの質問と同じ形にする(追い質問は1つなので、f1・f2 の両方に入れる)
+export function reportTalk(t: Talk, r: Report): Talk {
+  return { ...t, q: [r.report, r.q], key: [r.key], kw: r.kw, f: [r.f, r.f], mistake: undefined };
 }
 
-// 忘れたころの報告(B)の判定。もとのトークの解説を基準に、報告用の要点で判定する(解決は記録しない)
-export function reportPrompt(t: Talk, r: Report, text: string, teacherLines: string[]): string {
-  return (
-    "あなたは英語学習アプリの判定係です。ユーザーは「先生」役で、初心者の生徒に日本語で英語を教えています。以前に教えた内容を、生徒が忘れたころに質問しに来ました。先生の答えで、生徒の疑問が解決したかを判定してください。\n\n" +
-    "# 生徒の報告と質問\n" + r.report + "\n" + r.q + "\n\n# 正しい解説（判定の基準）\n" + t.hint + "\n\n" +
-    "# 解決の要点（言い方は自由。伝わっていれば解決）\n" + r.key + "\n\n" +
-    "# 追い質問の候補\nf1：" + r.f + "\n\n" +
-    "# 先生がこれまでに送った答え（古い順。合わせて判定する）\n" + teacherLines.map((m, n) => n + 1 + ". " + m).join("\n") + "\n\n" +
-    "決まり：\n- 要点が、言い方を変えてでも伝わっていれば solved。用語は使っていなくてよい。正しい英文の例で示していてもよい。\n- 解説にないことは求めない。\n- 先生が生徒に聞き返しているだけで、要点をまだ説明していないなら solved にしない。\n- 間違ったことを教えている、または要点が足りないなら followup（id は f1）。\n" +
-    QUOTE_ASK +
-    'JSONだけで答えてください：{"result":"solved","quote":"先生の言葉からそのまま抜き出した部分"} または {"result":"followup","id":"f1"}'
-  );
+const MAX_LOG = 20;
+const MAX_LINE = 1000;
+
+// AI に渡す会話(最初の質問から、今届いた先生の言葉まで)を作る。
+// sent はブラウザから来た会話なので、生徒のセリフは、このトークで言うと決まっているものだけを通す
+export function judgeLog(t: Talk, stage: Stage, person: { nudge: string; retry: string[] }, sent: unknown, text: string): Line[] {
+  const miss = stage === "mistake" ? t.mistake?.t : undefined;
+  const known = new Set([...t.f, person.nudge, ...(miss ? [miss, ...person.retry] : [])]);
+  const lines = (Array.isArray(sent) ? sent : [])
+    .filter((m): m is Line => !!m && typeof m === "object" && typeof m.text === "string" && (m.me === true || known.has(m.text)))
+    .slice(-MAX_LOG)
+    .map((m) => ({ me: m.me === true, text: m.text.slice(0, MAX_LINE) }));
+  // わざと間違いのセリフは、直せたかを見るのに必ず要る
+  if (miss && !lines.some((m) => !m.me && m.text === miss)) lines.push({ me: false, text: miss });
+  return [...t.q.map((q) => ({ me: false, text: q })), ...lines, { me: true, text }];
 }
 
-// AI の返事を確かめる(形が違えば null)
+export function judgePrompt(t: Talk, stage: Stage, lines: Line[]): string {
+  const miss = stage === "mistake" ? t.mistake : undefined;
+  const log = lines.map((m) => (m.me ? "先生：" : "生徒：") + m.text).join("\n");
+  const head = 'あなたは、英文法にくわしい、経験の長い英語の先生です。学習アプリで、ユーザーが「先生」役になって、初心者の生徒にチャットで英語を教えています。\n' +
+    'ユーザーも英語を勉強中の人です。チャットなので、短い言葉・話し言葉・省略・打ちまちがいがあります。言葉の形ではなく、言いたいことを読み取ってください。\n\n' +
+    '# ここまでの会話（いちばん下が、今届いた先生の言葉）\n' + log + '\n\n';
+  const quote = '- quote：正しいことを言えているときだけ入れる。生徒の疑問を解く決め手になった部分を、先生の1つのメッセージの中から一字一句そのまま抜き出す（4〜30字。言い換えない。改行や「」は含めない。文や単語の途中で切らない。最後の句読点は入れない）\n';
+  if (miss) return head +
+    '生徒の最後のセリフには、わざと入れたまちがいがあります。先生がそれを直せたかを考えてください。\n参考：正しい直し方は「' + miss.fix + '」\n\n' +
+    '# 考える順番\n' +
+    '1. said：先生が言いたいことを、省略をおぎなって1文で書く\n' +
+    '2. fix：正しい形、またはどこを直すかが伝われば「直せた」。直すところだけの一言でもよい。理由はなくてよい。まちがいを認めた・別のまちがいを教えたなら「まちがい」。「ちがうよ」だけで何を直すか分からないなら「説明がない」\n' +
+    '3. why：「直せた」でないときだけ、その理由を先生に向けて40字以内で書く\n' + quote + '\n' +
+    'JSONだけで答える：{"said":"…","fix":"直せた か まちがい か 説明がない","why":"…","quote":"…"}';
+  return head +
+    '# この質問の解説（参考。答え合わせの紙ではない。ちがう教え方でも、英語として正しければよい）\n' + t.hint + '\n\n' +
+    '# 考える順番\n' +
+    '1. said：今届いた先生の言葉で言いたいことを、会話の流れに合わせて、省略をおぎなって1文で書く。追い質問への答えなら、そう読む。先生の言葉がまちがっていても、直さずに、まちがったまま書く（「s をつける」と書いてあれば「s をつける」と書く）\n' +
+    '2. truth：それは英語の説明として正しいか。あなたの知識で判断する。「正しい」「大まかだが合っている」「まちがい」のどれか。説明がないとき・足りないときも「まちがい」にはしない\n' +
+    '   - 初心者向けの大まかな言い方、例外を省いた言い方、用語の小さなずれは「大まかだが合っている」\n' +
+    '   - 生徒のまちがった読み方や英文を認めているときは「まちがい」。単語の意味としてはあっても、生徒が聞いた文ではその意味にならないなら「まちがい」\n' +
+    '   - said ではなく、先生が実際に書いた言葉で判断する。逆のこと（つけない→つける、要る→要らない）を書いていたら、打ちまちがいと考えずに「まちがい」\n' +
+    '3. has：生徒の疑問（最初の質問か、あとの追い質問）について、今までの先生の言葉に入っているもの。上から順に見て、最初に当てはまるものを1つ選ぶ。十分かどうかは考えない\n' +
+    '   - 「意味」：文や単語の意味・訳・だいたいの感じ（「〜ってこと」「〜みたいな感じ」「〜の意味もある」）\n' +
+    '   - 「英文」：正しい英文・正しい形・語順・直し方\n' +
+    '   - 「説明」：どんなときに使うか、なぜそうなるか、何がちがうか、どう覚えるか、の中身。「どちらでもよい」「全部はいらない」のような、質問へのはっきりした返事も入る\n' +
+    '   - 「用語だけ」：文法用語や種類の名前、「2つある」「用法がある」のような前置きだけで、その中身（どんな意味か・どう使うか）を言っていない。例：「受け身には2種類あるよ」「これは関係代名詞だよ」\n' +
+    '   - 「なし」：聞き返し・はげまし・「そういう決まり」「覚えて」「日本語とちがう」「大事だよ」だけ、または関係のない話\n' +
+    '4. next：もし生徒がまだ分かっていないとしたら、次に言うと会話として自然なものを選ぶ\n' +
+    '   - f1「' + t.f[0] + '」\n   - f2「' + t.f[1] + '」\n   - n「まだ分からない。もう一回教えて」という意味のセリフ\n' +
+    '   - 先生の言葉がまちがい・「なし」のときは n。「用語だけ」のときは、先生の今の言葉を受けて聞き返す形になる f1 か f2。もう出た追い質問は選ばない\n' +
+    '5. why：truth が「まちがい」か、has が「用語だけ」「なし」のときだけ、どこがちがうか・何を言えば伝わるかを、先生に向けて40字以内で具体的に書く\n' + quote + '\n' +
+    'JSONだけで答える：{"said":"…","truth":"…","has":"意味 か 英文 か 説明 か 用語だけ か なし","next":"f1 か f2 か n","why":"…","quote":"…"}';
+}
+
+// 合否はプログラムで決める(AI に決めさせると、合っていても「説明が足りない」と落とすため)。形が違えば null。
+// AI の返事の why(不正解の理由)は、画面に出さないので使わない
 export function parseVerdict(v: unknown, stage: Stage): Verdict | null {
   if (!v || typeof v !== "object") return null;
-  const r = (v as { result?: unknown }).result;
-  if (r === "solved") return { result: "solved" };
-  if (stage === "mistake") return r === "retry" || r === "followup" ? { result: "retry" } : null;
-  if (r === "followup" || r === "retry") return { result: "followup", id: (v as { id?: unknown }).id === "f2" ? "f2" : "f1" };
-  return null;
+  const r = v as { fix?: unknown; truth?: unknown; has?: unknown; next?: unknown };
+  if (stage === "mistake") return /直せた|まちがい|説明がない/.test(String(r.fix)) ? { result: r.fix === "直せた" ? "solved" : "retry" } : null;
+  if (!/正しい|合っている|まちがい/.test(String(r.truth)) || !/意味|英文|説明|用語だけ|なし/.test(String(r.has))) return null;
+  if (r.truth === "まちがい" || r.has === "なし") return { result: "followup", id: "n" };
+  // 合っているが、用語の名前だけ:生徒は追い質問で聞き返す
+  if (r.has === "用語だけ") return { result: "followup", id: r.next === "f2" ? "f2" : "f1" };
+  return { result: "solved" };
+}
+
+// まだ解決していないときの、生徒のセリフ。0・1 は追い質問の番号、-1 は「まだ分からない」(nudge)。
+// 同じ追い質問は2回出さない。nudge は、続けて2回は言わない(追い質問が残っているとき)
+export function pickFollowup(id: "f1" | "f2" | "n", used: readonly number[], conv: readonly Line[], nudge: string): number {
+  if (id === "n" && conv.filter((m) => !m.me).at(-1)?.text !== nudge) return -1;
+  const want = id === "f2" ? 1 : 0;
+  return !used.includes(want) ? want : !used.includes(1 - want) ? 1 - want : -1;
 }
 
 // ---------- 言葉の簡易判定(AI が使えないとき) ----------

@@ -179,7 +179,7 @@ web/
 - 体験版: ログインしなくても最初の3トーク。進み具合はブラウザ(localStorage `oshiete-eigo-site-v1`)。4つ目からは、ログインしない限り開かない(判定の API も、ログインなしでは最初の3トークしか受け付けない)
 - ログインした人: 1日3トーク。1日の区切りは日本時間の朝7時(`dayKey`)。進み具合は `oshiete_progress.state`(本人の行だけ RLS で読み書き)。体験版のあとに初めてログインすると、ブラウザの進み具合を引きつぐ
 - 3トーク解決したら: ログインの案内(ログインしていない人だけ)→ レビュー(★5段階＋記述2問)。レビューは `oshiete_reviews`(サーバーが秘密鍵で書く。読めるのは管理者だけ。一覧 `/oshiete/reviews`)
-- AI 判定: `POST /api/oshiete/judge` が DeepSeek(`DEEPSEEK_API_KEY`、モデルは `DEEPSEEK_MODEL`、既定 `deepseek-chat`)を呼ぶ。判定の文は Artifact 版と同じ(`web/src/lib/oshiete/judge.ts`)。失敗・上限超えのときは、言葉の簡易判定に戻して、画面に小さく理由を出す。回数の上限は1日あたり IP 120・ログインなし 40・ログイン 150(`config.ts`。数えるのは `oshiete_rate_hit`)
+- AI 判定: `POST /api/oshiete/judge` が DeepSeek(`DEEPSEEK_API_KEY`、モデルは `DEEPSEEK_MODEL`、既定 `deepseek-chat`)を呼ぶ。会話ぜんぶを渡して「英語として正しいか」「何が入っているか」を答えさせ、合否はプログラムで決める。文と決め方は `web/src/lib/oshiete/judge.ts`(正本は、おしえて英語課の `企画チーム/tools/testplay/judge_prompt.js`)。失敗・上限超えのときは、言葉の簡易判定に戻して、画面に小さく理由を出す。回数の上限は1日あたり IP 120・ログインなし 40・ログイン 150(`config.ts`。数えるのは `oshiete_rate_hit`)
 - 朝のメール: Vercel Cron(`web/vercel.json`、22:00 UTC)→ `GET /api/oshiete/morning`(`Authorization: Bearer CRON_SECRET`。`?dry=1` で送らずに数だけ)。メールを止めていない、全部は解決していない、今日まだ答えていない人に、次の質問を知らせる。止め方は、メールのリンク(`/oshiete/mail-stop?t=…`、ボタンを押して止める)、メールソフトの配信停止(`POST /api/oshiete/unsubscribe`)、マイページのボタン
 - ヒント動画: YouTube の限定公開を埋めこむ。動画 ID は `web/src/lib/oshiete/config.ts` の `HINT_VIDEOS` だけで差し替える
 - 環境変数(追加): `DEEPSEEK_API_KEY`(秘密)、`CRON_SECRET`(秘密)、`DEEPSEEK_MODEL`(任意)
