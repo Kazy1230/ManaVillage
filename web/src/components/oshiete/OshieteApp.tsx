@@ -678,7 +678,7 @@ function HintSheet({ t, onClose }: { t: Talk; onClose: () => void }) {
               />
             </div>
           )}
-          {yt && <h2>動画を見られないときは、こちら</h2>}
+          <h2>{yt ? "動画を見られないときは、こちら" : "解説"}</h2>
           <div className="explain">{t.hint}</div>
           <h2>{ph.mapTitle}</h2>
           <div className="map">{ph.map}</div>
