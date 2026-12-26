@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { TALKS } from "../src/lib/oshiete/talks.ts";
 import { adoptTrial, checkBefore, isFinalSolve, nextForMail, openFor, recordSolved } from "../src/lib/oshiete/guard-logic.ts";
 
-const TOTAL = TALKS.length; // 41
+const TOTAL = TALKS.length; // 51
 const DAILY = 3;
 const TRIAL = 3;
 const D1 = "2026-12-12";
@@ -144,6 +144,18 @@ await test("朝のメール:クライアントの done ではなくサーバー�
   assert.equal(nextForMail(new Set([0, 1, 2]), 3, TOTAL), null); // 今日の分は答えた
   assert.equal(nextForMail(new Set(Array.from({ length: TOTAL }, (_, k) => k)), 0, TOTAL), null); // 全部解決ずみ
   assert.equal(nextForMail(new Set(), 0, TOTAL), 0);
+});
+
+await test("質問が増えたとき:前の41問を全部解決した人にも、次の質問が届く(一覧・サーバーの守り・朝のメール)", async () => {
+  const old = new Set(Array.from({ length: 41 }, (_, k) => k));
+  assert.equal(TALKS[41].ph, 5);
+  assert.deepEqual(openFor(old, 0, TOTAL, DAILY), [41, 42, 43]);
+  assert.deepEqual(openFor(old, 3, TOTAL, DAILY), []); // 今日の3つが終わっていれば、次の日から
+  assert.equal(nextForMail(old, 0, TOTAL), 41);
+  const store = { load: async () => ({ solved: old, today: 0 }), record: async () => "ok" };
+  assert.equal((await checkBefore(store, "u", 41, D1, TOTAL, DAILY)).ok, true);
+  assert.deepEqual(await checkBefore(store, "u", 40, D1, TOTAL, DAILY), { ok: false, reason: "solved" });
+  assert.deepEqual(await checkBefore(store, "u", 44, D1, TOTAL, DAILY), { ok: false, reason: "order" });
 });
 
 await test("ログインなしの体験版は、サーバー側で番号の範囲が決まっている(i >= TRIAL は judge が 403)", () => {
