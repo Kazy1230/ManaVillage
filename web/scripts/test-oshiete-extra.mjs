@@ -82,23 +82,34 @@ await test("A: 簡易判定(AIなし)は、引用を返さない", () => {
   }
 });
 // ---------- 判定(会話ぜんぶを読ませ、合否はプログラムで決める) ----------
+const SAID = ["like は2番目だよ。", "I like music. が正しい！"];
+const V = (r, stage = "q") => parseVerdict({ part: "like は2番目", ...r }, stage, SAID);
 await test("判定: 正しくて、意味・英文・説明のどれかがあれば解決。大まかでもよい", () => {
   for (const truth of ["正しい", "大まかだが合っている"]) for (const has of ["意味", "英文", "説明"]) {
-    assert.deepEqual(parseVerdict({ truth, has, next: "f1", quote: "x", why: "y" }, "q"), { result: "solved" });
+    assert.deepEqual(V({ truth, has, next: "f1", quote: "x", why: "y" }), { result: "solved" });
   }
 });
 await test("判定: 用語だけなら追い質問、まちがい・なしなら n。形が違えば null", () => {
-  assert.deepEqual(parseVerdict({ truth: "正しい", has: "用語だけ", next: "f2" }, "q"), { result: "followup", id: "f2" });
-  assert.deepEqual(parseVerdict({ truth: "正しい", has: "用語だけ", next: "n" }, "q"), { result: "followup", id: "f1" });
-  assert.deepEqual(parseVerdict({ truth: "まちがい", has: "説明", next: "f1" }, "q"), { result: "followup", id: "n" });
-  assert.deepEqual(parseVerdict({ truth: "正しい", has: "なし", next: "f1" }, "q"), { result: "followup", id: "n" });
-  for (const bad of [null, "solved", {}, { result: "solved" }, { truth: "正しい" }, { truth: 1, has: 2 }]) assert.equal(parseVerdict(bad, "q"), null);
+  assert.deepEqual(V({ truth: "正しい", has: "用語だけ", next: "f2" }), { result: "followup", id: "f2" });
+  assert.deepEqual(V({ truth: "正しい", has: "用語だけ", next: "n" }), { result: "followup", id: "f1" });
+  assert.deepEqual(V({ truth: "まちがい", has: "説明", next: "f1" }), { result: "followup", id: "n" });
+  assert.deepEqual(V({ truth: "正しい", has: "なし", next: "f1" }), { result: "followup", id: "n" });
+  for (const bad of [null, "solved", {}, { result: "solved" }, { truth: "正しい" }, { truth: 1, has: 2 }]) assert.equal(parseVerdict(bad, "q", SAID), null);
+});
+await test("判定: 書き写し(part)が先生の言葉になければ、AI が何と言っても解決にしない", () => {
+  const ok = { truth: "正しい", has: "説明", next: "f1" };
+  for (const part of ["", undefined, "英語は動詞が2番目に来ます", "。"]) {
+    assert.deepEqual(V({ ...ok, part }), { result: "followup", id: "n" });
+    assert.deepEqual(V({ fix: "直せた", part }, "mistake"), { result: "retry" });
+  }
+  // 句読点・空白・大文字小文字のちがいと、何通かをつなげた書き写しは、同じとみなす
+  for (const part of ["LIKEは2番目", "「i like music」が正しい", "like は2番目だよ I like music."]) assert.deepEqual(V({ ...ok, part }), { result: "solved" });
 });
 await test("判定: わざと間違いは、直せたときだけ解決", () => {
-  assert.deepEqual(parseVerdict({ fix: "直せた" }, "mistake"), { result: "solved" });
-  assert.deepEqual(parseVerdict({ fix: "まちがい" }, "mistake"), { result: "retry" });
-  assert.deepEqual(parseVerdict({ fix: "説明がない" }, "mistake"), { result: "retry" });
-  assert.equal(parseVerdict({ truth: "正しい", has: "意味" }, "mistake"), null);
+  assert.deepEqual(V({ fix: "直せた" }, "mistake"), { result: "solved" });
+  assert.deepEqual(V({ fix: "まちがい" }, "mistake"), { result: "retry" });
+  assert.deepEqual(V({ fix: "説明がない" }, "mistake"), { result: "retry" });
+  assert.equal(V({ truth: "正しい", has: "意味" }, "mistake"), null);
 });
 await test("判定: 会話は、最初の質問から今の答えまで順番に渡す。生徒のセリフは、用意したものだけ通す", () => {
   const t = TALKS[0], person = PEOPLE[t.who];

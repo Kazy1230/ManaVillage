@@ -69,10 +69,11 @@ export async function POST(request: Request) {
   try {
     const log = judgeLog(judged, stage, PEOPLE[t.who], before, text);
     const raw = await askDeepSeek(judgePrompt(judged, stage, log));
-    const verdict = parseVerdict(raw, stage);
+    const teacher = log.filter((m) => m.me).map((m) => m.text);
+    const verdict = parseVerdict(raw, stage, teacher);
     if (verdict) {
       // 引用(quote)は、解決が確定するときだけ。先生が実際に送った言葉に入っているものだけ使う(だめなら固定のお礼)
-      const quote = verdict.result === "solved" && (report || isFinalSolve(!!t.mistake, stage)) ? checkQuote((raw as { quote?: unknown }).quote, log.filter((m) => m.me).map((m) => m.text)) : undefined;
+      const quote = verdict.result === "solved" && (report || isFinalSolve(!!t.mistake, stage)) ? checkQuote((raw as { quote?: unknown }).quote, teacher) : undefined;
       return respond({ ...verdict, ...(quote ? { quote } : {}) } satisfies JudgeResponse);
     }
     return fallback("AIの判定がうまく読めなかったので、言葉で簡易判定しました");
