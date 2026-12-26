@@ -261,7 +261,7 @@ export const TALKS: Talk[] = [
       "ねえ先生、The news made me happy. って、ニュースが私を作ったの？教えてくれたら、私のハッピーなニュースも話すね。"
     ],
     "key": [
-      "「ニュースが私を幸せにした」という意味（私が幸せな状態を作った）"
+      "「ニュースが私を幸せにした」という意味（私＝幸せ の状態にした）"
     ],
     "kw": [
       "幸せな状態",
@@ -274,10 +274,10 @@ export const TALKS: Talk[] = [
       "「作った」じゃないなら、make はいつ「作る」なの？",
       "me と happy は、どういう関係なの？気になる。"
     ],
-    "hint": "make は「作る」のままで大丈夫です。作ったのは「私」ではなく「私が幸せな状態」だと考えてみましょう。\n\nShe made a cake.（彼女はケーキを作った）\nThe news made me happy.（ニュースが私を幸せにした）← 私が幸せな状態を、作った\nThe news made me sad.（ニュースが私を悲しくさせた）← 私が悲しい状態を、作った\n\n英語でも「私が → 幸せ」の順に、me happy と並べます。",
+    "hint": "この make は「作る」ではありません。後ろに並んだ2つの間に「＝」を入れてみましょう。\n\nThe news made me happy.（そのニュースは私を幸せにした）← 私＝幸せ\nThe news made me sad.（そのニュースは私を悲しくさせた）← 私＝悲しい\n\n「＝」が成り立つとき、make は「この＝の状態にする」という意味になります。\n\n後ろが1つだけなら「作る」です。\nShe made a cake.（彼女はケーキを作った）",
     "mistake": {
       "t": "わかった！じゃあ「その歌は私を悲しくさせた」は The song made sad me. だね。今度いっしょに聞く？",
-      "fix": "The song made me sad.（「私が → 悲しい」の順に、me sad）",
+      "fix": "The song made me sad.（私＝悲しい の順に、me sad）",
       "kw": [
         "made me sad",
         "me sad"
@@ -420,10 +420,10 @@ export const TALKS: Talk[] = [
       "じゃあ They named the dog Pochi. は？犬も呼んでるの？",
       "him と Ken、順番を逆にしたらダメ？"
     ],
-    "hint": "call は「呼ぶ」のままで大丈夫です。後ろに「だれを」と「何と」の2つを並べます。\n\nWe call him Ken.（私たちは彼をケンと呼ぶ）← 彼を、ケンと、呼ぶ\nHis friends call him Tom.（友達は彼をトムと呼ぶ）← 彼を、トムと、呼ぶ\n\n順番は「だれを → 何と」です。\n\nname（名づける）も同じ並べ方です。\nThey named the baby Emma.（赤ちゃんをエマと名づけた）",
+    "hint": "この call は、電話したり、呼び出したりする意味ではありません。後ろに並んだ2つの間に「＝」を入れてみましょう。\n\nWe call him Ken.（私たちは彼をケンと呼ぶ）← 彼＝ケン\nHis friends call him Tom.（友達は彼をトムと呼ぶ）← 彼＝トム\n\n「＝」が成り立つとき、call は「この＝の通りに呼ぶ」という意味になります。\n\nname（名づける）も同じです。\nThey named the baby Emma.（赤ちゃんをエマと名づけた）← 赤ちゃん＝エマ",
     "mistake": {
       "t": "わかった！じゃあ「みんなは私をミオと呼ぶ」は Everyone calls Mio me. だね。先生も呼んでみて？",
-      "fix": "Everyone calls me Mio.（「だれを → 何と」の順に、me Mio）",
+      "fix": "Everyone calls me Mio.（私＝ミオ の順に、me Mio）",
       "kw": [
         "calls me mio",
         "me mio"
@@ -457,10 +457,10 @@ export const TALKS: Talk[] = [
       "では He made me angry. は、どちらの形ですか？",
       "では She made me a dress. は、どちらですか？根拠も知りたいです。"
     ],
-    "hint": "どちらの make も「作る」です。ちがうのは、何を作ったかです。\n\nShe made me a cake.（彼女は私にケーキを作ってくれた）← 作ったのは、ケーキ\nShe made me happy.（彼女は私を幸せにした）← 作ったのは、私が幸せな状態\n\n迷ったら、me と後ろの言葉を「私は〜だ」とつないでみましょう。\n「私はケーキだ」は変ですよね。だから、私のためにケーキを作った。\n「私は幸せだ」は通じます。だから、私が幸せな状態を作った。",
+    "hint": "make の後ろに2つ並んだら、間に「＝」を入れてみましょう。\n\nShe made me a cake.（彼女は私にケーキを作ってくれた）\n← 私＝ケーキ？ 私はケーキではないので「＝」にならない → S V O O\n\nShe made me happy.（彼女は私を幸せにした）\n← 私＝幸せ 「＝」になる → S V O C\n\n「＝」にならないなら S V O O です。「＝」になるなら S V O C です。",
     "mistake": {
       "t": "では She made me a teacher. も同じで「私に先生を作ってくれた」ですね。理屈は通っていますよね？",
-      "fix": "「私は先生だ」とつながるので「私を先生にした」（作ったのは、私が先生である状態）",
+      "fix": "私＝先生 が成り立つので「私を先生にした」（S V O C）",
       "kw": [
         "先生にした",
         "私を先生",
