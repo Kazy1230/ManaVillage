@@ -144,10 +144,10 @@ export const TALKS: Talk[] = [
       "先生まって。She stayed calm. って「彼女は落ち着いて泊まった」ってこと？stay って「泊まる」じゃん？"
     ],
     "key": [
-      "stay＋様子は「〜のままでいる」（be動詞と同じイコールの仲間）",
-      "「彼女＝落ち着いている」状態が続いた、という意味"
+      "この stay は「〜のままでいる」という意味（彼女は落ち着いたままだった）"
     ],
     "kw": [
+      "とどま",
       "のまま",
       "ままだった",
       "ままでいる",
@@ -160,7 +160,7 @@ export const TALKS: Talk[] = [
       "じゃあ I stayed at a hotel. の stay は何？これは泊まってるよね？",
       "じゃあ The door remained open. は？ドアも落ち着いてんの？"
     ],
-    "hint": "stay と remain は、be動詞と同じ「＝」の仲間です。後ろに様子（C）が来ると、「〜のままでいる」という意味になります。\nShe stayed calm.＝彼女は落ち着いたままだった（彼女＝落ち着いている）\nThe door remained open.＝ドアは開いたままだった（ドア＝開いている）\n\nbe動詞はその時の状態、stay・remain は「その状態が続く」という意味です。どれも S V C の形です。\n\n後ろに様子ではなく場所が来ると、stay は「泊まる」です。\nI stayed at a hotel.（ホテルに泊まった）"
+    "hint": "「泊まった」と読みたくなりますよね。stay は「そのまま、とどまる」と考えてみましょう。\n\nShe stayed at a hotel.（彼女はホテルに泊まった）← ホテルに、とどまった\nShe stayed calm.（彼女は落ち着いたままだった）← 落ち着いた状態に、とどまった\n\n場所にとどまれば「泊まる」になります。状態にとどまれば「〜のまま」です。stay の考え方は1つです。\n\nremain も同じです。\nThe door remained open.（ドアは開いたままだった）← 開いた状態に、とどまった"
   },
   {
     "ph": 1,
@@ -255,10 +255,10 @@ export const TALKS: Talk[] = [
       "ねえ先生、The news made me happy. って、ニュースが私を作ったの？教えてくれたら、私のハッピーなニュースも話すね。"
     ],
     "key": [
-      "「ニュースが私を幸せにした」という意味",
-      "me と happy がイコール（私＝幸せ）"
+      "「ニュースが私を幸せにした」という意味（私が幸せな状態を作った）"
     ],
     "kw": [
+      "幸せな状態",
       "幸せに",
       "イコール",
       "＝",
@@ -268,10 +268,10 @@ export const TALKS: Talk[] = [
       "「作った」じゃないなら、make はいつ「作る」なの？",
       "me と happy は、どういう関係なの？気になる。"
     ],
-    "hint": "make・call・name・keep などは、「O を C にする（と呼ぶ）」という形になります。後ろの2つはイコールの関係です。\nThe news made me happy.＝ニュースが私を幸せにした（私＝幸せ）。S V O C の形です。\n\n後ろに名詞が1つだけなら、make は「作る」です（make a cake）。",
+    "hint": "make は「作る」のままで大丈夫です。作ったのは「私」ではなく「私が幸せな状態」だと考えてみましょう。\n\nShe made a cake.（彼女はケーキを作った）\nThe news made me happy.（ニュースが私を幸せにした）← 私が幸せな状態を、作った\nThe news made me sad.（ニュースが私を悲しくさせた）← 私が悲しい状態を、作った\n\n英語でも「私が → 幸せ」の順に、me happy と並べます。",
     "mistake": {
       "t": "わかった！じゃあ「その歌は私を悲しくさせた」は The song made sad me. だね。今度いっしょに聞く？",
-      "fix": "The song made me sad.（O→C の順。me＝sad）",
+      "fix": "The song made me sad.（「私が → 悲しい」の順に、me sad）",
       "kw": [
         "made me sad",
         "me sad"
@@ -287,8 +287,7 @@ export const TALKS: Talk[] = [
       "先生、be動詞は「＝」だと習いました。では She is in the room. は、彼女＝部屋ですか？おかしくないですか？"
     ],
     "key": [
-      "後ろが場所なら、be動詞は「いる・ある」",
-      "in the room は付け足しで、彼女＝部屋ではない"
+      "in the room が続くので、この is は「いる」という意味（彼女は部屋にいる）"
     ],
     "kw": [
       "にいる",
@@ -301,7 +300,7 @@ export const TALKS: Talk[] = [
       "では My bag is on the desk. は、どういう意味になりますか？",
       "では She is a teacher. のときは、イコールなんですか？"
     ],
-    "hint": "be動詞は、後ろに来るもので意味が変わります。\n・be＋様子や職業（happy, a teacher）＝「〜だ」\n　She is happy.（彼女＝幸せ、S V C）\n・be＋場所（in the room）＝「〜にいる・ある」\n　She is in the room.（彼女は部屋にいる、S V）\n　in the room は付け足しなので、彼女＝部屋ではありません。\n\nこのときも be動詞は省けません。be動詞そのものが「いる・ある」の意味を持っています。\nI am in Tokyo.（私は東京にいる）",
+    "hint": "is は「いる・ある」だと考えてみましょう。\n\nShe is in the room.（彼女は部屋にいる）\nShe is happy.（彼女は幸せだ）← 幸せな状態でいる\nShe is a teacher.（彼女は先生だ）← 先生という立場でいる\n\n「どこにいるか」も「どんな状態でいるか」も、同じ is で言えます。だから「彼女＝部屋」と考えなくて大丈夫です。\n\n「いる」にあたる言葉なので、is や am は省けません。\nI am in Tokyo.（私は東京にいる）",
     "mistake": {
       "t": "イコールでないなら be動詞は不要ですね。「私は東京にいます」は I in Tokyo. で合っていますか？",
       "fix": "I am in Tokyo.（be動詞は省けない。be動詞そのものが「いる・ある」の意味を持っている）",
