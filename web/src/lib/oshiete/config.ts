@@ -15,7 +15,7 @@ export const HINT_VIDEOS: Record<string, string> = {
   SVO: "5aVrw4gUe4Y", // 文の形2 S V O
   SVC: "D_z3Qp0SEMA", // 文の形3 S V C
   SVOO: "EP3kgyVWzhU", // 文の形4 S V O O
-  SVOC: "C5XCjiJY38M", // 文の形5 S V O C
+  SVOC: "7Ivz9eB5kVk", // 文の形5 S V O C
   JITA: "", // 自動詞と他動詞
   GUN: "", // 群動詞
   JODO: "", // 助動詞
