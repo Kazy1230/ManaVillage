@@ -8,7 +8,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { DAILY, HINT_VIDEOS, OSHIETE_LOCAL_KEY, TRIAL, dayKey } from "@/lib/oshiete/config";
-import { keywordJudge, type JudgeResponse } from "@/lib/oshiete/judge";
+import { keywordJudge, pickFollowup, type JudgeResponse, type Line } from "@/lib/oshiete/judge";
 import { quoteThanks } from "@/lib/oshiete/quote-thanks";
 import { REPORTS, rollReport } from "@/lib/oshiete/reports";
 import { doneCount, freshState, normalizeState, type Msg, type OshieteState } from "@/lib/oshiete/state";
@@ -197,10 +197,10 @@ export default function OshieteApp({ viewer, saved, devTools }: { viewer: { nick
   // ---------- 判定 ----------
   // ログインした人は、解決の判定と記録をサーバーに任せる(ブラウザの手元の判定では解決にしない)。
   // サーバーが断ったとき(今日の分は終わり・解決ずみ・順番がちがう)と、つながらなかったときは blocked を返す
-  async function judge(i: number, stage: "q" | "mistake", text: string, teacher: string[], report = false): Promise<JudgeResponse | { blocked: string }> {
+  async function judge(i: number, stage: "q" | "mistake", text: string, before: Line[], report = false): Promise<JudgeResponse | { blocked: string }> {
     const t = TALKS[i];
     try {
-      const res = await fetch("/api/oshiete/judge", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ i, stage, text, teacher, ...(report ? { report: true } : {}) }) });
+      const res = await fetch("/api/oshiete/judge", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ i, stage, text, conv: before.map(({ me, text }) => ({ me, text })), ...(report ? { report: true } : {}) }) });
       if (res.ok) return (await res.json()) as JudgeResponse;
       if (loggedIn && res.status === 403) {
         const body = (await res.json().catch(() => ({}))) as { reason?: string };
@@ -218,11 +218,11 @@ export default function OshieteApp({ viewer, saved, devTools }: { viewer: { nick
     if (!t || !text || ui.judging[i] || S.done[i]) return;
     setDraft("");
     const stage = S.stage[i] ?? "q";
-    const teacher = [...(S.conv[i] ?? []).filter((m) => m.me).map((m) => m.text), text];
+    const before = S.conv[i] ?? [];
     setS((s) => say(s, i, text, true));
     setUi((u) => ({ ...u, judging: { ...u.judging, [i]: true }, note: { ...u.note, [i]: "" } }));
     const started = Date.now();
-    const got = await judge(i, stage, text, teacher);
+    const got = await judge(i, stage, text, before);
     const wait = 1200 - (Date.now() - started);
     if (wait > 0) await new Promise((r) => setTimeout(r, wait));
     if ("blocked" in got) {
@@ -252,12 +252,13 @@ export default function OshieteApp({ viewer, saved, devTools }: { viewer: { nick
       }
       return solve(i, verdict.quote);
     }
-    // 用意した追い質問(同じものは2回出さない)。2つとも出し終わったら、ヒントを見るように頼む
-    const want = verdict.result === "followup" && verdict.id === "f2" ? 1 : 0;
+    // 用意した追い質問(同じものは2回出さない)か、ヒントを見るお願い(判定が n・追い質問を2つとも出し終わったとき)
+    const id = verdict.result === "followup" ? verdict.id : "f1";
     setS((s) => {
       const used = s.used[i] ?? [];
-      const pick = used.indexOf(want) < 0 ? want : used.indexOf(1 - want) < 0 ? 1 - want : -1;
-      const next = pick >= 0 ? say(s, i, t.f[pick]) : say(s, i, PEOPLE[t.who].nudge);
+      const { nudge } = PEOPLE[t.who];
+      const pick = pickFollowup(id, used, s.conv[i] ?? [], nudge);
+      const next = say(s, i, pick >= 0 ? t.f[pick] : nudge);
       return pick >= 0 ? { ...next, used: { ...s.used, [i]: [...used, pick] } } : next;
     });
   }
@@ -272,11 +273,11 @@ export default function OshieteApp({ viewer, saved, devTools }: { viewer: { nick
     const text = draft.trim();
     if (i === undefined || !r || !text || ui.judging[i] || S.rep.fin) return;
     setDraft("");
-    const teacher = [...S.rep.conv.filter((m) => m.me).map((m) => m.text), text];
+    const before = S.rep.conv;
     setS((s) => sayRep(s, text, true));
     setUi((u) => ({ ...u, judging: { ...u.judging, [i]: true }, note: { ...u.note, [i]: "" } }));
     const started = Date.now();
-    const got = await judge(i, "q", text, teacher, true);
+    const got = await judge(i, "q", text, before, true);
     const wait = 1200 - (Date.now() - started);
     if (wait > 0) await new Promise((res) => setTimeout(res, wait));
     if ("blocked" in got) {
@@ -287,9 +288,11 @@ export default function OshieteApp({ viewer, saved, devTools }: { viewer: { nick
     }
     setUi((u) => ({ ...u, judging: { ...u.judging, [i]: false }, note: { ...u.note, [i]: got.note ?? "" } }));
     if (got.result === "solved") return solveReport(i, got.quote);
-    // まだのとき:追い質問 → それでもまだなら、ヒントを見るようにお願いする
+    // まだのとき:追い質問(1つだけ)か、ヒントを見るお願い
+    const id = got.result === "followup" ? got.id : "f1";
     setS((s) => {
-      if (s.rep.asked) return sayRep(s, PEOPLE[TALKS[i].who].nudge);
+      const { nudge } = PEOPLE[TALKS[i].who];
+      if (pickFollowup(id, s.rep.asked ? [0, 1] : [], s.rep.conv, nudge) < 0) return sayRep(s, nudge);
       const next = sayRep(s, r.f);
       return { ...next, rep: { ...next.rep, asked: true } };
     });

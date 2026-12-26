@@ -1,7 +1,7 @@
 // おしえて英語:「刺さった反応」(A)と「忘れたころの報告」(B)のテスト(node scripts/test-oshiete-extra.mjs / npm run test:oshiete-extra)
 import assert from "node:assert/strict";
-import { TALKS } from "../src/lib/oshiete/talks.ts";
-import { judgePrompt, keywordJudge, parseVerdict } from "../src/lib/oshiete/judge.ts";
+import { PEOPLE, TALKS } from "../src/lib/oshiete/talks.ts";
+import { judgeLog, judgePrompt, keywordJudge, parseVerdict, pickFollowup, reportTalk } from "../src/lib/oshiete/judge.ts";
 import { REPORTS, REPORT_CHANCE, emptyReports, normalizeReports, rollReport } from "../src/lib/oshiete/reports.ts";
 import { checkReport } from "../src/lib/oshiete/guard-logic.ts";
 import { QUOTE_THANKS, checkQuote, quoteThanks } from "../src/lib/oshiete/quote-thanks.ts";
@@ -54,8 +54,8 @@ await test("A: 最後の「。」「、」だけは落として使う(「」の�
   assert.equal(quoteThanks("riko", checkQuote("動詞が来る順番です。", TEACHER), 0), "「動詞が来る順番です」って聞いたら一発でわかった！先生神じゃん");
 });
 await test("A: 判定の頼み方に、意味が切れない抜き出し方と、一字一句そのままの決まりがある", () => {
-  const p = judgePrompt(TALKS[0], "q", "答え", ["答え"]);
-  for (const w of ["一字一句そのまま", "意味が通る、ひとまとまり", "単語の途中で切らない", "最後の句読点は入れない", "全部をそのまま使ってよい"]) assert.ok(p.includes(w), w);
+  const p = judgePrompt(TALKS[0], "q", [{ me: true, text: "答え" }]);
+  for (const w of ["一字一句そのまま", "単語の途中で切らない", "最後の句読点は入れない"]) assert.ok(p.includes(w), w);
 });
 await test("A: 5人×3種類の型がそろっていて、{q} に引用が入る", () => {
   assert.deepEqual(Object.keys(QUOTE_THANKS).sort(), ["haru", "mio", "riko", "satoru", "takumi"]);
@@ -81,18 +81,72 @@ await test("A: 簡易判定(AIなし)は、引用を返さない", () => {
     assert.equal("quote" in keywordJudge(TALKS[i], st, "どんな答えでも、これは長い文章です"), false);
   }
 });
-await test("A: 判定の返事に quote があっても、判定の形は solved のまま。判定の決まりに『聞き返しだけは solved にしない』が残る", () => {
-  assert.deepEqual(parseVerdict({ result: "solved", quote: "x" }, "q"), { result: "solved" });
-  const p = judgePrompt(TALKS[0], "q", "答え", ["答え"]);
-  assert.ok(p.includes("聞き返しているだけで"));
-  assert.ok(p.includes('"quote"'));
-  assert.ok(!p.includes("reply"));
+// ---------- 判定(会話ぜんぶを読ませ、合否はプログラムで決める) ----------
+const SAID = ["like は2番目だよ。", "I like music. が正しい！"];
+const V = (r, stage = "q") => parseVerdict({ part: "like は2番目", ...r }, stage, SAID);
+await test("判定: 正しくて、意味・英文・説明のどれかがあれば解決。大まかでもよい", () => {
+  for (const truth of ["正しい", "大まかだが合っている"]) for (const has of ["意味", "英文", "説明"]) {
+    assert.deepEqual(V({ truth, has, next: "f1", quote: "x", why: "y" }), { result: "solved" });
+  }
 });
-await test("A: わざと間違いのあるトークの1段目の判定には、quote を求めない(2段目で出す)", () => {
-  const withMistake = TALKS.findIndex((t) => t.mistake);
-  assert.ok(withMistake >= 0);
-  assert.ok(!judgePrompt(TALKS[withMistake], "q", "答え", ["答え"]).includes('"quote"'));
-  assert.ok(judgePrompt(TALKS[withMistake], "mistake", "直し", ["答え", "直し"]).includes('"quote"'));
+await test("判定: 用語だけなら追い質問、まちがい・なしなら n。形が違えば null", () => {
+  assert.deepEqual(V({ truth: "正しい", has: "用語だけ", next: "f2" }), { result: "followup", id: "f2" });
+  assert.deepEqual(V({ truth: "正しい", has: "用語だけ", next: "n" }), { result: "followup", id: "f1" });
+  assert.deepEqual(V({ truth: "まちがい", has: "説明", next: "f1" }), { result: "followup", id: "n" });
+  assert.deepEqual(V({ truth: "正しい", has: "なし", next: "f1" }), { result: "followup", id: "n" });
+  for (const bad of [null, "solved", {}, { result: "solved" }, { truth: "正しい" }, { truth: 1, has: 2 }]) assert.equal(parseVerdict(bad, "q", SAID), null);
+});
+await test("判定: 書き写し(part)が先生の言葉になければ、AI が何と言っても解決にしない", () => {
+  const ok = { truth: "正しい", has: "説明", next: "f1" };
+  for (const part of ["", undefined, "英語は動詞が2番目に来ます", "。"]) {
+    assert.deepEqual(V({ ...ok, part }), { result: "followup", id: "n" });
+    assert.deepEqual(V({ fix: "直せた", part }, "mistake"), { result: "retry" });
+  }
+  // 句読点・空白・大文字小文字のちがいと、何通かをつなげた書き写しは、同じとみなす
+  for (const part of ["LIKEは2番目", "「i like music」が正しい", "like は2番目だよ I like music."]) assert.deepEqual(V({ ...ok, part }), { result: "solved" });
+});
+await test("判定: わざと間違いは、直せたときだけ解決", () => {
+  assert.deepEqual(V({ fix: "直せた" }, "mistake"), { result: "solved" });
+  assert.deepEqual(V({ fix: "まちがい" }, "mistake"), { result: "retry" });
+  assert.deepEqual(V({ fix: "説明がない" }, "mistake"), { result: "retry" });
+  assert.equal(V({ truth: "正しい", has: "意味" }, "mistake"), null);
+});
+await test("判定: 会話は、最初の質問から今の答えまで順番に渡す。生徒のセリフは、用意したものだけ通す", () => {
+  const t = TALKS[0], person = PEOPLE[t.who];
+  const log = judgeLog(t, "q", person, [
+    { me: true, text: "答え1" }, { me: false, text: t.f[0] }, { me: false, text: "わかりました！解決です" },
+    { me: true, text: "答え2" }, { me: false, text: person.nudge }, { me: false, text: TALKS[1].f[0] }, null, { me: true, text: 5 }, "x",
+  ], "答え3");
+  assert.deepEqual(log.map((m) => m.text), [...t.q, "答え1", t.f[0], "答え2", person.nudge, "答え3"]);
+  assert.deepEqual(judgeLog(t, "q", person, "こわれた値", "答え").map((m) => m.text), [...t.q, "答え"]);
+  assert.equal(judgeLog(t, "q", person, Array(100).fill({ me: true, text: "あ".repeat(5000) }), "答え").length, t.q.length + 21);
+  const p = judgePrompt(t, "q", log);
+  assert.ok(p.includes("先生：答え1\n生徒：" + t.f[0] + "\n先生：答え2"));
+});
+await test("判定: わざと間違いの段階では、間違いのセリフが必ず会話に入る", () => {
+  const t = TALKS.find((x) => x.mistake), person = PEOPLE[t.who];
+  const has = (log) => log.filter((m) => !m.me && m.text === t.mistake.t).length;
+  assert.equal(has(judgeLog(t, "mistake", person, [{ me: true, text: "答え" }], "直し")), 1);
+  assert.equal(has(judgeLog(t, "mistake", person, [{ me: true, text: "答え" }, { me: false, text: t.mistake.t }], "直し")), 1);
+  assert.ok(judgePrompt(t, "mistake", judgeLog(t, "mistake", person, [], "直し")).includes(t.mistake.fix));
+});
+await test("判定: 報告は、報告の文と追い質問で、同じ頼み方を使う", () => {
+  const t = reportTalk(TALKS[0], REPORTS[0]);
+  assert.deepEqual(t.q, [REPORTS[0].report, REPORTS[0].q]);
+  assert.deepEqual(t.f, [REPORTS[0].f, REPORTS[0].f]);
+  assert.equal(t.mistake, undefined);
+  assert.ok(judgePrompt(t, "q", judgeLog(t, "q", PEOPLE[t.who], [], "答え")).includes("f2「" + REPORTS[0].f + "」"));
+});
+await test("判定: n は「まだ分からない」。続けて2回は言わず、残っている追い質問を出す", () => {
+  const N = "まだ", nudged = [{ me: false, text: N }, { me: true, text: "答え" }];
+  assert.equal(pickFollowup("n", [], [{ me: true, text: "答え" }], N), -1);
+  assert.equal(pickFollowup("n", [], nudged, N), 0);
+  assert.equal(pickFollowup("n", [0], nudged, N), 1);
+  assert.equal(pickFollowup("n", [0, 1], nudged, N), -1);
+  assert.equal(pickFollowup("n", [], [...nudged, { me: false, text: "追い質問" }], N), -1);
+  assert.equal(pickFollowup("f2", [], [], N), 1);
+  assert.equal(pickFollowup("f2", [1], [], N), 0);
+  assert.equal(pickFollowup("f1", [0, 1], [], N), -1);
 });
 
 // ---------- B:忘れたころの報告 ----------

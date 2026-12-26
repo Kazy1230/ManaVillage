@@ -51,7 +51,8 @@ export async function askDeepSeek(prompt: string): Promise<unknown> {
       messages: [{ role: "user", content: prompt }],
       response_format: { type: "json_object" },
       temperature: 0,
-      max_tokens: 150,
+      // 判定の返事(part・why・quote など)が途中で切れない長さ
+      max_tokens: 400,
     }),
     signal: AbortSignal.timeout(15000),
   });
