@@ -404,10 +404,10 @@ export const TALKS: Talk[] = [
       "ねえ先生、We call him Ken. って「ケンを呼ぶ」ってこと？誘う話かと思った。今度の勉強会、先生のことも呼んでいい？"
     ],
     "key": [
-      "「私たちは彼をケンと呼ぶ」という意味",
-      "him と Ken はイコール"
+      "「私たちは彼をケンと呼ぶ」という意味"
     ],
     "kw": [
+      "ケンって呼",
       "と呼ぶ",
       "イコール",
       "彼＝ケン",
@@ -420,10 +420,10 @@ export const TALKS: Talk[] = [
       "じゃあ They named the dog Pochi. は？犬も呼んでるの？",
       "him と Ken、順番を逆にしたらダメ？"
     ],
-    "hint": "call A B は「A を B と呼ぶ」という意味です。him と Ken はイコールです（彼＝ケン）。S V O C の形です。\nname A B（A を B と名づける）も同じ形です。順番は「呼ばれる人 → 呼び名」です。",
+    "hint": "call は「呼ぶ」のままで大丈夫です。後ろに「だれを」と「何と」の2つを並べます。\n\nWe call him Ken.（私たちは彼をケンと呼ぶ）← 彼を、ケンと、呼ぶ\nHis friends call him Tom.（友達は彼をトムと呼ぶ）← 彼を、トムと、呼ぶ\n\n順番は「だれを → 何と」です。\n\nname（名づける）も同じ並べ方です。\nThey named the baby Emma.（赤ちゃんをエマと名づけた）",
     "mistake": {
       "t": "わかった！じゃあ「みんなは私をミオと呼ぶ」は Everyone calls Mio me. だね。先生も呼んでみて？",
-      "fix": "Everyone calls me Mio.（呼ばれる人→呼び名の順）",
+      "fix": "Everyone calls me Mio.（「だれを → 何と」の順に、me Mio）",
       "kw": [
         "calls me mio",
         "me mio"
@@ -439,10 +439,10 @@ export const TALKS: Talk[] = [
       "先生、She made me a cake. と She made me happy. は、同じ made me なのに意味が違います。何を根拠に見分けるんですか？"
     ],
     "key": [
-      "後ろの2つがイコールかどうかで見分ける",
       "made me a cake は「私にケーキを作ってくれた」という意味で、made me happy は「私を幸せにした」"
     ],
     "kw": [
+      "幸せな状態",
       "イコール",
       "≠",
       "私＝幸せ",
@@ -457,10 +457,10 @@ export const TALKS: Talk[] = [
       "では He made me angry. は、どちらの形ですか？",
       "では She made me a dress. は、どちらですか？根拠も知りたいです。"
     ],
-    "hint": "後ろの2つがイコールかどうかで見分けます。\n・me ≠ a cake（私はケーキではない）\n　→「人に・物を」（S V O O）：私にケーキを作ってくれた\n・me ＝ happy（私＝幸せ）\n　→「O を C にする」（S V O C）：私を幸せにした",
+    "hint": "どちらの make も「作る」です。ちがうのは、何を作ったかです。\n\nShe made me a cake.（彼女は私にケーキを作ってくれた）← 作ったのは、ケーキ\nShe made me happy.（彼女は私を幸せにした）← 作ったのは、私が幸せな状態\n\n迷ったら、me と後ろの言葉を「私は〜だ」とつないでみましょう。\n「私はケーキだ」は変ですよね。だから、私のためにケーキを作った。\n「私は幸せだ」は通じます。だから、私が幸せな状態を作った。",
     "mistake": {
       "t": "では She made me a teacher. も同じで「私に先生を作ってくれた」ですね。理屈は通っていますよね？",
-      "fix": "私＝先生なので「私を先生にした」（S V O C）。イコールかどうかで見分ける",
+      "fix": "「私は先生だ」とつながるので「私を先生にした」（作ったのは、私が先生である状態）",
       "kw": [
         "先生にした",
         "私を先生",
